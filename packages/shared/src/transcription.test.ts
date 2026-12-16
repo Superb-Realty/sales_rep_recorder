@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { audioInputSchema, groupWordsIntoSegments, normalizeTranscript, toVendorLanguage, transcriptSchema } from "./transcription";
+import { audioInputSchema, normalizeTranscript, transcriptSchema } from "./transcription";
 
 describe("normalizeTranscript", () => {
   it("relabels speakers by first appearance, sorts, trims and drops empties", () => {
@@ -27,17 +27,5 @@ describe("audioInputSchema", () => {
     const a = audioInputSchema.parse({ meetingId: "m", audioUrl: "https://x/a.opus" });
     expect(a.languages).toEqual(["hi-IN"]); expect(a.diarization).toEqual({ enabled: true, maxSpeakers: 2 });
     expect(audioInputSchema.safeParse({ meetingId: "m", audioUrl: "https://x", languages: ["hindi"] }).success).toBe(false);
-  });
-});
-describe("helpers", () => {
-  it("groups words into turns on speaker change or a long pause", () => {
-    const s = groupWordsIntoSegments([
-      { speaker: "spk_0", start: 0, end: 1, text: "a" }, { speaker: "spk_0", start: 1, end: 2, text: "b" },
-      { speaker: "spk_1", start: 2, end: 3, text: "c" }, { speaker: "spk_1", start: 9, end: 10, text: "d" },
-    ]);
-    expect(s.map((x) => x.text)).toEqual(["a b", "c", "d"]);
-  });
-  it("maps vendor language codes", () => {
-    expect(toVendorLanguage("deepgram", "mr-IN")).toBe("mr"); expect(toVendorLanguage("azure", "mr-IN")).toBe("mr-IN");
   });
 });

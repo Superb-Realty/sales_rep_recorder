@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeTranscript, toVendorLanguage, type AudioInput, type TranscriptOutput } from "@sr/shared";
+import { normalizeTranscript, type AudioInput, type TranscriptOutput } from "@sr/shared";
 import type { CallbackEvent, TranscriptionAdapter, VendorState } from "./index";
 
 // Endpoints and field names from docs.sarvam.ai (batch STT). UNVERIFIED against a live key:
@@ -44,7 +44,7 @@ export function createSarvamAdapter(opt: SarvamOptions): TranscriptionAdapter {
     vendor: "sarvam",
     async submit(input: AudioInput) {
       const created = createRes.parse(await api("/speech-to-text/job/v1", { method: "POST", body: { job_parameters: {
-        model: MODEL, mode: input.languages.length > 1 ? "codemix" : opt.mode, language_code: toVendorLanguage("sarvam", input.languages[0]!),
+        model: MODEL, mode: input.languages.length > 1 ? "codemix" : opt.mode, language_code: input.languages[0]!,
         with_diarization: input.diarization.enabled, num_speakers: input.diarization.maxSpeakers } } }));
       const name = `${input.meetingId}.ogg`;
       const up = uploadRes.parse(await api("/speech-to-text/job/v1/upload-files", { method: "POST", body: { job_id: created.job_id, files: [name] } }));

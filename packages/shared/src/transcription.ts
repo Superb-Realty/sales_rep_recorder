@@ -77,23 +77,3 @@ export function normalizeTranscript(raw: RawTranscript): TranscriptOutput {
   });
   return transcriptSchema.parse({ vendor: raw.vendor, model: raw.model, languages: raw.languages ?? [], durationSeconds: raw.durationSeconds, segments });
 }
-
-export interface RawWord { speaker: string | number | null | undefined; start: number; end: number; text: string; confidence?: number | null }
-
-/** Vendors that return words (AWS) are grouped into turns: a new segment on speaker change or a long pause. */
-export function groupWordsIntoSegments(words: RawWord[], maxGapSeconds = 2): RawSegment[] {
-  const out: RawSegment[] = [];
-  for (const w of [...words].sort((a, b) => a.start - b.start)) {
-    const last = out[out.length - 1];
-    if (last && String(last.speaker) === String(w.speaker) && w.start - last.end <= maxGapSeconds) {
-      last.text += ` ${w.text}`; last.end = Math.max(last.end, w.end);
-    } else out.push({ speaker: w.speaker, start: w.start, end: w.end, text: w.text });
-  }
-  return out;
-}
-
-const VENDOR_LANG_FIRST = (tag: string): string => tag.split("-")[0] ?? tag;
-/** BCP-47 -> vendor code. Central so adapters never invent their own mapping. */
-export function toVendorLanguage(vendor: "deepgram" | "sarvam" | "azure" | "aws", tag: string): string {
-  return vendor === "deepgram" ? VENDOR_LANG_FIRST(tag) : tag;
-}

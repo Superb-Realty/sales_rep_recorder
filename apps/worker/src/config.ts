@@ -4,16 +4,9 @@ const schema = z.object({
   SUPABASE_URL: z.string().url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   SUPABASE_DB_URL: z.string().min(1),
-  TRANSCRIPTION_VENDOR: z.enum(["sarvam", "deepgram", "azure", "aws"]).default("sarvam"),
-  SARVAM_API_KEY: z.string().optional(),
+  SARVAM_API_KEY: z.string().min(1),
   SARVAM_MODE: z.enum(["transcribe", "codemix", "verbatim"]).default("transcribe"),
-  DEEPGRAM_API_KEY: z.string().optional(),
-  DEEPGRAM_MODEL: z.string().default("nova-3"),
-  AZURE_SPEECH_ENDPOINT: z.string().url().optional(),
-  AZURE_SPEECH_KEY: z.string().optional(),
-  AWS_REGION: z.string().optional(),
-  AWS_S3_BUCKET: z.string().optional(),
-  /** Vendor-neutral: comma-separated BCP-47 tags. One = fixed language; several = identification/code-switching. */
+  /** Comma-separated BCP-47 tags. One = fixed language; several = code-mixed speech (Sarvam codemix mode). */
   TRANSCRIPTION_LANGUAGES: z.string().default("hi-IN").transform((v) => v.split(",").map((x) => x.trim()).filter(Boolean)),
   TRANSCRIPTION_USD_PER_HOUR: z.coerce.number().positive().optional(),
   WEBHOOK_SECRET: z.string().min(16).optional(),

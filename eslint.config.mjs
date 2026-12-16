@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
-const vendorSdks = ["@anthropic-ai/*", "openai", "resend", "twilio", "sarvamai", "@deepgram/*", "@aws-sdk/*", "microsoft-cognitiveservices-speech-sdk"];
+const vendorSdks = ["@anthropic-ai/*", "openai", "resend", "twilio", "sarvamai"];
 
 export default tseslint.config(
   { ignores: ["**/node_modules/**", "**/dist/**", "**/.next/**", "**/.expo/**"] },
