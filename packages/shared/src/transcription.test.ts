@@ -23,9 +23,14 @@ describe("normalizeTranscript", () => {
   });
 });
 describe("audioInputSchema", () => {
+  it("accepts an explicit speaker count and rejects nonsense", () => {
+    const ok = audioInputSchema.parse({ meetingId: "m", audioUrl: "https://x/a.opus", diarization: { enabled: true, speakers: 3 } });
+    expect(ok.diarization.speakers).toBe(3);
+    expect(audioInputSchema.safeParse({ meetingId: "m", audioUrl: "https://x", diarization: { speakers: 1 } }).success).toBe(false);
+  });
   it("applies defaults and rejects bad language tags", () => {
     const a = audioInputSchema.parse({ meetingId: "m", audioUrl: "https://x/a.opus" });
-    expect(a.languages).toEqual(["hi-IN"]); expect(a.diarization).toEqual({ enabled: true, maxSpeakers: 2 });
+    expect(a.languages).toEqual(["hi-IN"]); expect(a.diarization).toEqual({ enabled: true });
     expect(audioInputSchema.safeParse({ meetingId: "m", audioUrl: "https://x", languages: ["hindi"] }).success).toBe(false);
   });
 });

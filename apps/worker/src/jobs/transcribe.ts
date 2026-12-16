@@ -18,7 +18,7 @@ export async function transcribeJob(d: Deps, meetingId: string): Promise<void> {
   if (!m.normalized_path) throw new Error("recording has no normalized_path");
 
   const audioUrl = await d.blob.signedUrl(m.normalized_path, SIGNED_URL_TTL);
-  const input = audioInputSchema.parse({ meetingId, audioUrl, languages: d.languages, durationSeconds: m.duration_seconds ?? undefined });
+  const input = audioInputSchema.parse({ meetingId, audioUrl, languages: d.languages, durationSeconds: m.duration_seconds ?? undefined, diarization: { enabled: true, speakers: d.speakers } });
   const { vendorJobId, result } = await d.transcription.submit(input);
   if (result) { await completeTranscript(d, m, result); return; }   // synchronous vendor: no job id to keep
   await d.repo.saveTranscriptionJob(meetingId, vendorJobId);

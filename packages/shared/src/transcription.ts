@@ -18,7 +18,8 @@ export const audioInputSchema = z.object({
   durationSeconds: z.number().positive().optional(),
   /** One language = fixed. Several = vendor-side language identification / code-switching. */
   languages: z.array(languageTag).min(1).default(["hi-IN"]),
-  diarization: z.object({ enabled: z.boolean().default(true), maxSpeakers: z.number().int().min(2).max(10).default(2) }).default({ enabled: true, maxSpeakers: 2 }),
+  /** speakers omitted = the vendor detects the number of speakers (default; meetings often have family members). */
+  diarization: z.object({ enabled: z.boolean().default(true), speakers: z.number().int().min(2).max(20).optional() }).default({ enabled: true }),
 });
 export type AudioInput = z.infer<typeof audioInputSchema>;
 export type AudioInputArgs = z.input<typeof audioInputSchema>;

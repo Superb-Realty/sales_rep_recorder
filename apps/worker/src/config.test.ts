@@ -11,5 +11,10 @@ describe("loadConfig", () => {
     const c = loadConfig({ ...base, TRANSCRIPTION_LANGUAGES: "hi-IN, en-IN" });
     expect(c.TRANSCRIPTION_LANGUAGES).toEqual(["hi-IN", "en-IN"]); expect(c.SARVAM_MODE).toBe("transcribe");
   });
+  it("speaker count is optional (auto) and range-checked", () => {
+    expect(loadConfig({ ...base, TRANSCRIPTION_SPEAKERS: "" }).TRANSCRIPTION_SPEAKERS).toBeUndefined();
+    expect(loadConfig({ ...base, TRANSCRIPTION_SPEAKERS: "3" }).TRANSCRIPTION_SPEAKERS).toBe(3);
+    expect(() => loadConfig({ ...base, TRANSCRIPTION_SPEAKERS: "1" })).toThrow();
+  });
   it("requires the Sarvam key", () => { expect(() => loadConfig({ ...base, SARVAM_API_KEY: "" })).toThrow(); });
 });

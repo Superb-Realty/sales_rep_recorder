@@ -35,5 +35,5 @@ export interface Queue { send(msg: JobMessage): Promise<void> }
 
 export interface Deps {
   repo: Repo; blob: Blob; media: Media; queue: Queue; transcription: TranscriptionAdapter; log: Logger;
-  tmpDir: string; usdPerHour?: number; languages: string[];
+  tmpDir: string; usdPerHour?: number; languages: string[]; speakers?: number;
 }

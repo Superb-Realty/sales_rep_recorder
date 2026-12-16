@@ -21,7 +21,7 @@ const repo = createRepo(pool);
 const deps: Deps = {
   repo, blob: createBlob(cfg.SUPABASE_URL, cfg.SUPABASE_SERVICE_ROLE_KEY), media, queue: q.queue,
   transcription: createTranscriptionAdapter(cfg), log, tmpDir: await mkdtemp(join(tmpdir(), "sr-worker-")), usdPerHour: cfg.TRANSCRIPTION_USD_PER_HOUR,
-  languages: cfg.TRANSCRIPTION_LANGUAGES,
+  languages: cfg.TRANSCRIPTION_LANGUAGES, speakers: cfg.TRANSCRIPTION_SPEAKERS,
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -10,7 +10,7 @@ Deepgram, Azure and AWS adapters were built and then removed (see git history, c
 
 ## Verified on 2026-12-16 with a real key (2 short test files)
 - Create, upload-files, PUT, start, status polling, download-files and the `<meeting>.ogg` / `audio/ogg` upload of our mono Opus files all work as implemented.
-- `mode=codemix`, `language_code=hi-IN`, `with_diarization=true`, `num_speakers=2` were accepted.
+- `mode=codemix`, `language_code=hi-IN`, `with_diarization=true` and `num_speakers=2` were accepted. Default is now auto-detect (no `num_speakers`); set `TRANSCRIPTION_SPEAKERS` to force a count.
 - The output file parsed through `diarized_transcript.entries`; a 4.6 s Hindi clip produced one segment, speaker S1, Devanagari text.
 - A 3 s sine tone produced 0 segments and was stored as an empty transcript (status `transcribed`).
 - Not yet tested: a real multi-speaker conversation, Marathi, long audio, callbacks.

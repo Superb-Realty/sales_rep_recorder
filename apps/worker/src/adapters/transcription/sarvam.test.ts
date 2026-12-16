@@ -29,7 +29,14 @@ describe("sarvam specifics", () => {
     expect(calls.map((c) => `${c.method} ${c.url.replace(base, "")}`)).toEqual(["POST ", "POST /upload-files", "GET https://signed.example/a.opus", "PUT https://blob/put", "POST /j1/start"]);
     const create = calls[0]!;
     expect((create.init!.headers as Record<string, string>)["api-subscription-key"]).toBe("k");
-    expect(JSON.parse(create.init!.body as string).job_parameters).toMatchObject({ with_diarization: true, num_speakers: 2, language_code: "hi-IN" });
+    const params = JSON.parse(create.init!.body as string).job_parameters;
+    expect(params).toMatchObject({ with_diarization: true, language_code: "hi-IN" });
+    expect(params).not.toHaveProperty("num_speakers");          // auto-detect by default
+  });
+  it("sends num_speakers only when a count is set", async () => {
+    const { fn, calls } = fakeFetch(routes("ok"));
+    await createSarvamAdapter({ apiKey: "k", mode: "transcribe", fetchFn: fn }).submit({ ...INPUT, diarization: { enabled: true, speakers: 3 } });
+    expect(JSON.parse(calls[0]!.init!.body as string).job_parameters.num_speakers).toBe(3);
   });
   it("uses codemix mode when several languages are requested", async () => {
     const { fn, calls } = fakeFetch(routes("ok"));

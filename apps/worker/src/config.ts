@@ -8,6 +8,8 @@ const schema = z.object({
   SARVAM_MODE: z.enum(["transcribe", "codemix", "verbatim"]).default("transcribe"),
   /** Comma-separated BCP-47 tags. One = fixed language; several = code-mixed speech (Sarvam codemix mode). */
   TRANSCRIPTION_LANGUAGES: z.string().default("hi-IN").transform((v) => v.split(",").map((x) => x.trim()).filter(Boolean)),
+  /** Blank = Sarvam detects the number of speakers. Set 2-20 to force a count. */
+  TRANSCRIPTION_SPEAKERS: z.coerce.number().int().min(2).max(20).optional(),
   TRANSCRIPTION_USD_PER_HOUR: z.coerce.number().positive().optional(),
   WEBHOOK_SECRET: z.string().min(16).optional(),
   PORT: z.coerce.number().default(8080),
