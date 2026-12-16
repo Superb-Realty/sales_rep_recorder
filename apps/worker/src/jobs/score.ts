@@ -55,7 +55,7 @@ export async function scoreJob(d: Deps, meetingId: string): Promise<void> {
   }
   if (!final) throw new Error("model output stayed invalid after a retry");
 
-  const cost = costUsd(d.llm.model, total);
+  const cost = costUsd(d.llm.model, total, d.llmPrices ? { [d.llm.model]: d.llmPrices } : undefined);
   await d.repo.saveScore({ meetingId, teamId: m.team_id, checklistId: input.checklist.id, final, model: d.llm.model, costUsd: cost, quality: { ...quality, droppedFlags: final.droppedFlags, attempts: used } });
   await d.repo.transition(meetingId, ["scoring"], "scored");
   await d.repo.event(meetingId, stage, "ok");

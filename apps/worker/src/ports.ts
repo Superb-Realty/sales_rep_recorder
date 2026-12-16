@@ -51,5 +51,5 @@ export interface Deps {
   repo: Repo; blob: Blob; media: Media; queue: Queue; transcription: TranscriptionAdapter; log: Logger;
   tmpDir: string; usdPerHour?: number; languages: string[]; speakers?: number;
   /** Absent when ANTHROPIC_API_KEY is not configured: score messages then wait in the queue. */
-  llm?: LlmAdapter; minWords?: number;
+  llm?: LlmAdapter; llmPrices?: import("@sr/scoring").Prices; minWords?: number;
 }

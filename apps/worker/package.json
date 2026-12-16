@@ -10,10 +10,12 @@
     "test": "vitest run --passWithNoTests",
     "dev": "tsx --env-file=../../.env src/index.ts",
     "start": "tsx src/index.ts",
-    "eval": "tsx --env-file=../../.env src/evals/run.ts"
+    "eval": "tsx --env-file=../../.env src/evals/run.ts",
+    "llm:models": "tsx --env-file=../../.env src/adapters/llm/list-models.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
+    "@google/genai": "^3.9.0",
     "@sr/scoring": "workspace:*",
     "@sr/shared": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
 import { createTranscriptionAdapter } from "./adapters/transcription/factory";
-import { createAnthropicAdapter } from "./adapters/llm/anthropic";
+import { createLlm } from "./adapters/llm/factory";
 import { createBlob } from "./blob-supabase";
 import { loadConfig } from "./config";
 import { finalizeTranscription } from "./jobs/transcribe";
@@ -22,7 +22,9 @@ const repo = createRepo(pool);
 const deps: Deps = {
   repo, blob: createBlob(cfg.SUPABASE_URL, cfg.SUPABASE_SERVICE_ROLE_KEY), media, queue: q.queue,
   transcription: createTranscriptionAdapter(cfg), log, tmpDir: await mkdtemp(join(tmpdir(), "sr-worker-")), usdPerHour: cfg.TRANSCRIPTION_USD_PER_HOUR, minWords: cfg.SCORING_MIN_WORDS,
-  llm: cfg.ANTHROPIC_API_KEY ? createAnthropicAdapter({ apiKey: cfg.ANTHROPIC_API_KEY, model: cfg.SCORING_MODEL, effort: cfg.SCORING_EFFORT }) : undefined,
+  llm: createLlm({ provider: cfg.LLM_PROVIDER, anthropicKey: cfg.ANTHROPIC_API_KEY, geminiKey: cfg.GEMINI_API_KEY, model: cfg.SCORING_MODEL, effort: cfg.SCORING_EFFORT }),
+  llmPrices: cfg.SCORING_PRICE_INPUT_PER_MTOK !== undefined && cfg.SCORING_PRICE_OUTPUT_PER_MTOK !== undefined
+    ? { input: cfg.SCORING_PRICE_INPUT_PER_MTOK, output: cfg.SCORING_PRICE_OUTPUT_PER_MTOK, cacheRead: cfg.SCORING_PRICE_INPUT_PER_MTOK, cacheWrite: cfg.SCORING_PRICE_INPUT_PER_MTOK } : undefined,
   languages: cfg.TRANSCRIPTION_LANGUAGES, speakers: cfg.TRANSCRIPTION_SPEAKERS,
 };
 

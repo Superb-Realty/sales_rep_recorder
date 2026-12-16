@@ -17,7 +17,7 @@ export async function consumeOnce(d: Deps, q: Q, maxAttempts: number): Promise<n
       if (msg.job === "normalize") await normalizeJob(d, msg.meeting_id);
       else if (msg.job === "transcribe") await transcribeJob(d, msg.meeting_id);
       else {
-        if (!d.llm) { d.log("warn", "ANTHROPIC_API_KEY not set; score job left queued", { meeting_id: meetingId, stage: "score" }); await q.retryIn(m.msgId, 300); continue; }
+        if (!d.llm) { d.log("warn", "no LLM key configured; score job left queued", { meeting_id: meetingId, stage: "score" }); await q.retryIn(m.msgId, 300); continue; }
         await scoreJob(d, msg.meeting_id);
       }
       await q.archive(m.msgId);

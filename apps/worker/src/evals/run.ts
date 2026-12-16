@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { transcriptSegmentSchema } from "@sr/shared";
 import { buildSystemPrompt, buildUserPrompt, costUsd, modelScoreSchema, validateScore, type Checklist, type Usage } from "@sr/scoring";
 import { z } from "zod";
-import { createAnthropicAdapter } from "../adapters/llm/anthropic";
+import { createLlm } from "../adapters/llm/factory";
 import { loadConfig } from "../config";
 
 /** Share of cases that must pass. Proposed default; change once the sales head agrees a number. */
@@ -22,8 +22,8 @@ const checklist: Checklist = {
 };
 
 const cfg = loadConfig();
-if (!cfg.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is required to run evals");
-const llm = createAnthropicAdapter({ apiKey: cfg.ANTHROPIC_API_KEY, model: cfg.SCORING_MODEL, effort: cfg.SCORING_EFFORT });
+const llm = createLlm({ provider: cfg.LLM_PROVIDER, anthropicKey: cfg.ANTHROPIC_API_KEY, geminiKey: cfg.GEMINI_API_KEY, model: cfg.SCORING_MODEL, effort: cfg.SCORING_EFFORT });
+if (!llm) throw new Error("set ANTHROPIC_API_KEY or GEMINI_API_KEY to run evals");
 const dir = join(import.meta.dirname, "../../../../evals/cases");
 
 let passed = 0, total = 0, flags = 0, verified = 0, spend = 0;
@@ -33,7 +33,7 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
   const u: Usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
   const res = await llm.completeStructured({ system: buildSystemPrompt(checklist), user: buildUserPrompt(c.segments, { type: c.type, clientForm: c.clientForm }), schema: modelScoreSchema });
   u.inputTokens = res.usage.inputTokens; u.outputTokens = res.usage.outputTokens; u.cacheReadTokens = res.usage.cacheReadTokens; u.cacheWriteTokens = res.usage.cacheWriteTokens;
-  spend += costUsd(llm.model, u) ?? 0;
+  spend += costUsd(llm.model, u, cfg.SCORING_PRICE_INPUT_PER_MTOK !== undefined && cfg.SCORING_PRICE_OUTPUT_PER_MTOK !== undefined ? { [llm.model]: { input: cfg.SCORING_PRICE_INPUT_PER_MTOK, output: cfg.SCORING_PRICE_OUTPUT_PER_MTOK, cacheRead: cfg.SCORING_PRICE_INPUT_PER_MTOK, cacheWrite: cfg.SCORING_PRICE_INPUT_PER_MTOK } } : undefined) ?? 0;
   const v = res.value ? validateScore(res.value, checklist, c.segments) : null;
   const s = v?.score;
   const problems: string[] = [];

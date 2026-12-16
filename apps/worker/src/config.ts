@@ -11,7 +11,13 @@ const schema = z.object({
   /** Blank = Sarvam detects the number of speakers. Set 2-20 to force a count. */
   TRANSCRIPTION_SPEAKERS: z.coerce.number().int().min(2).max(20).optional(),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
-  SCORING_MODEL: z.string().default("claude-opus-5-5"),
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  LLM_PROVIDER: z.enum(["anthropic", "gemini"]).optional(),
+  /** Required for Gemini; defaults to claude-opus-5-5 for Anthropic. */
+  SCORING_MODEL: z.string().min(1).optional(),
+  /** USD per million tokens. Gemini prices are not built in: set these to get cost_usd, else it is stored as null. */
+  SCORING_PRICE_INPUT_PER_MTOK: z.coerce.number().nonnegative().optional(),
+  SCORING_PRICE_OUTPUT_PER_MTOK: z.coerce.number().nonnegative().optional(),
   SCORING_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
   /** Transcripts with fewer words than this are not scored (the sales head sees a clear reason instead). */
   SCORING_MIN_WORDS: z.coerce.number().int().min(1).default(40),
