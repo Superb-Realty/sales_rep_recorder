@@ -1,5 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
+import { Icon } from "@/components/icons";
+import { Card } from "@/components/ui";
 import { createRep } from "./actions";
 
 export function Credentials({ email, password, name }: { email: string; password: string; name?: string }) {
@@ -7,9 +9,11 @@ export function Credentials({ email, password, name }: { email: string; password
   const text = `Login for the Sales Recorder app\nEmail: ${email}\nPassword: ${password}`;
   return (
     <div className="cred" role="status">
-      <b>{name ? `Login for ${name}` : "New password"}</b> <span className="muted">Shown only once. Share it with the rep and ask them to keep it private.</span>
-      <p style={{ margin: "10px 0" }}>Email: <code>{email}</code><br />Password: <code>{password}</code></p>
-      <button type="button" className="ghost" onClick={() => { void navigator.clipboard.writeText(text).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy both"}</button>
+      <div className="row between"><b><Icon name="key" size={15} /> {name ? `Login for ${name}` : "New password"}</b>
+        <button type="button" className="ghost" onClick={() => { void navigator.clipboard.writeText(text).then(() => setCopied(true)); }}><Icon name="copy" size={14} />{copied ? "Copied" : "Copy both"}</button></div>
+      <p style={{ margin: "10px 0 4px" }}>Email: <code>{email}</code></p>
+      <p style={{ margin: "0 0 8px" }}>Password: <code>{password}</code></p>
+      <span className="muted small">Shown only once. Share it with the rep and ask them to keep it private.</span>
     </div>
   );
 }
@@ -17,16 +21,15 @@ export function Credentials({ email, password, name }: { email: string; password
 export function AddRepForm() {
   const [state, action, pending] = useActionState(createRep, undefined);
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
-      <h2>Add a rep</h2>
+    <Card title="Add a rep" className="add-rep">
       <form action={action} className="inline">
         <label>Name<input name="name" required minLength={2} maxLength={80} placeholder="Asha Rao" /></label>
         <label>Login email<input name="email" type="email" required placeholder="asha@company.com" /></label>
-        <label>Password <span className="muted">(optional, auto-generated if empty)</span><input name="password" type="text" minLength={8} maxLength={72} autoComplete="off" /></label>
-        <button disabled={pending}>{pending ? "Creating…" : "Create login"}</button>
+        <label>Password <span className="muted small">(blank = auto-generate)</span><input name="password" type="text" minLength={8} maxLength={72} autoComplete="off" /></label>
+        <button disabled={pending}><Icon name="plus" size={16} />{pending ? "Creating…" : "Create login"}</button>
       </form>
-      {state?.error && <p className="error" role="alert">{state.error}</p>}
-      {state?.created && <div style={{ marginTop: 12 }}><Credentials {...state.created} /></div>}
-    </div>
+      {state?.error && <p className="error" role="alert" style={{ marginBottom: 0 }}>{state.error}</p>}
+      {state?.created && <div style={{ marginTop: 14 }}><Credentials {...state.created} /></div>}
+    </Card>
   );
 }

@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { isStatus, formatIst, matchesFilter, parseFilter, scoreTone, statusInfo, FILTERS } from "@/lib/view";
+import { Shell, NotForReps } from "@/components/Shell";
+import { Icon } from "@/components/icons";
+import { Alert, Avatar, Badge, Card, Empty, Kpi, Segmented } from "@/components/ui";
 import { profileQuery, requireUser, toMe } from "@/lib/session";
-import { NotForReps, Shell } from "@/components/Shell";
+import { isStatus, formatIst, matchesFilter, parseFilter, scoreTone, statusInfo, FILTERS } from "@/lib/view";
 
 interface Row {
   id: string; type: string; status: string; started_at: string; failure_reason: string | null;
@@ -25,42 +27,51 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
   ]);
   const me = toMe(userId, prof);
   if (me.role === "rep") return <NotForReps name={me.name} />;
+
   const missingIds = new Set((missing ?? []).map((m) => m.id as string));
-  const rows = ((data ?? []) as unknown as Row[]).filter((r) => isStatus(r.status))
-    .map((r) => ({ ...r, isMissing: missingIds.has(r.id) }))
-    .filter((r) => matchesFilter(filter, r.status as never, r.isMissing));
+  const all = ((data ?? []) as unknown as Row[]).filter((r) => isStatus(r.status)).map((r) => ({ ...r, isMissing: missingIds.has(r.id) }));
+  const rows = all.filter((r) => matchesFilter(filter, r.status as never, r.isMissing));
+  const scored = all.filter((r) => r.scores[0]);
+  const avg = scored.length ? scored.reduce((s, r) => s + Number(r.scores[0]!.overall), 0) / scored.length : null;
 
   return (
-    <Shell name={me.name} title="Meetings" subtitle="Times in IST">
-      {missingIds.size > 0 && (
-        <div className="banner"><b>{missingIds.size}</b> meeting{missingIds.size === 1 ? "" : "s"} still ha{missingIds.size === 1 ? "s" : "ve"} no audio after 24 hours.{" "}
-          <Link href="/meetings?f=missing">Show them</Link></div>
+    <Shell name={me.name} role={me.role} title="Meetings" subtitle="Every logged client meeting, newest first. Times in IST."
+      actions={<Segmented current={filter} items={FILTERS.map((f) => ({ key: f, label: TAB[f]!, href: f === "all" ? "/meetings" : `/meetings?f=${f}` }))} />}>
+      <div className="kpis">
+        <Kpi icon="calendar" label="Meetings" value={all.length} />
+        <Kpi icon="target" label="Analysed" value={scored.length} hint={`${all.filter((r) => matchesFilter("processing", r.status as never, false)).length} in progress`} tone="good" />
+        <Kpi icon="trend" label="Average score" value={avg === null ? "-" : Math.round(avg)} tone={avg === null ? undefined : scoreTone(avg)} />
+        <Kpi icon="alert" label="No audio (24h+)" value={missingIds.size} tone={missingIds.size ? "bad" : "good"} />
+      </div>
+      {missingIds.size > 0 && filter !== "missing" && (
+        <Alert><b>{missingIds.size}</b> meeting{missingIds.size === 1 ? " has" : "s have"} no recording after 24 hours. <Link href="/meetings?f=missing">Review {missingIds.size === 1 ? "it" : "them"}</Link></Alert>
       )}
-      <div className="row tabs" style={{ marginBottom: 14 }}>
-        {FILTERS.map((f) => <Link key={f} href={f === "all" ? "/meetings" : `/meetings?f=${f}`} className={f === filter ? "on" : ""}>{TAB[f]}</Link>)}
-      </div>
-      {error && <p className="error">Could not load meetings: {error.message}</p>}
-      <div className="card" style={{ padding: 0, overflowX: "auto" }}>
-        <table>
-          <thead><tr><th>When</th><th>Rep</th><th>Client</th><th>Project</th><th>Type</th><th>Status</th><th>Score</th></tr></thead>
-          <tbody>
-            {rows.map((r) => {
-              const s = statusInfo(r.status as never, r.isMissing);
-              const overall = r.scores[0] ? Number(r.scores[0].overall) : null;
-              return (
-                <tr key={r.id} className="link">
-                  <td><Link href={`/meetings/${r.id}`}>{formatIst(r.started_at)}</Link></td>
-                  <td>{r.rep?.display_name ?? "Rep"}</td><td>{r.client?.name ?? "-"}</td><td>{r.project?.name ?? "-"}</td>
-                  <td>{TYPE[r.type] ?? r.type}</td>
-                  <td><span className={`badge ${s.tone}`}>{s.label}</span></td>
-                  <td>{overall === null ? <span className="muted">-</span> : <span className={`score ${scoreTone(overall)}`}>{Math.round(overall)}</span>}</td>
-                </tr>
-              );
-            })}
-            {rows.length === 0 && <tr><td colSpan={7} className="muted" style={{ padding: 24 }}>No meetings here yet.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      {error && <Alert>Could not load meetings: {error.message}</Alert>}
+      <Card flush className="p0">
+        {rows.length === 0 ? <Empty icon="calendar" title="No meetings here yet">Meetings your reps log will show up here.</Empty> : (
+          <div className="tbl-wrap"><table>
+            <thead><tr><th>When</th><th>Rep</th><th>Client</th><th>Project</th><th>Type</th><th>Status</th><th>Score</th></tr></thead>
+            <tbody>
+              {rows.map((r) => {
+                const s = statusInfo(r.status as never, r.isMissing);
+                const overall = r.scores[0] ? Number(r.scores[0].overall) : null;
+                const rep = r.rep?.display_name ?? "Rep";
+                return (
+                  <tr key={r.id} className="link">
+                    <td><Link className="cell" href={`/meetings/${r.id}`}>{formatIst(r.started_at)}</Link></td>
+                    <td><span className="person"><Avatar name={rep} size={28} />{rep}</span></td>
+                    <td>{r.client?.name ?? "-"}</td><td>{r.project?.name ?? "-"}</td>
+                    <td><span className="typechip">{TYPE[r.type] ?? r.type}</span></td>
+                    <td><Badge tone={s.tone}>{s.label}</Badge></td>
+                    <td>{overall === null ? <span className="muted">-</span> : <span className={`scorepill ${scoreTone(overall)}`}>{Math.round(overall)}</span>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table></div>
+        )}
+      </Card>
+      <p className="muted small" style={{ marginTop: 12 }}><Icon name="clock" size={13} /> Showing up to 300 recent meetings.</p>
     </Shell>
   );
 }

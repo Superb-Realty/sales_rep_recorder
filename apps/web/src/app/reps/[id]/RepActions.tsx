@@ -1,5 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
+import { Icon } from "@/components/icons";
+import { Card } from "@/components/ui";
 import { Credentials } from "../AddRepForm";
 import { resetPassword, setActive } from "../actions";
 
@@ -14,16 +16,15 @@ export function RepActions({ repId, name, email, active }: { repId: string; name
     setError(null); start(async () => { const r = await setActive(repId, !active); if (r.error) setError(r.error); }); };
 
   return (
-    <div className="card">
-      <h2>Login</h2>
-      <p className="muted">{email ? <>Signs in with <b>{email}</b></> : "Login email not recorded."}</p>
+    <Card title="Login & access">
+      <p className="muted" style={{ marginTop: 0 }}>{email ? <>Signs in with <b style={{ color: "var(--ink)" }}>{email}</b></> : "Login email not recorded."}</p>
       <div className="row">
-        <button className="ghost" onClick={reset} disabled={pending}>Reset password</button>
-        <button className={active ? "ghost danger" : ""} onClick={toggle} disabled={pending} style={active ? { color: "var(--low)" } : undefined}>{active ? "Deactivate" : "Reactivate"}</button>
+        <button className="ghost" onClick={reset} disabled={pending}><Icon name="key" size={15} />Reset password</button>
+        <button className={active ? "danger" : ""} onClick={toggle} disabled={pending}>{active ? "Deactivate" : "Reactivate"}</button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      {pw && email && <div style={{ marginTop: 12 }}><Credentials email={email} password={pw} /></div>}
+      {pw && email && <div style={{ marginTop: 14 }}><Credentials email={email} password={pw} /></div>}
       {pw && !email && <p className="cred">New password: <code>{pw}</code> (shown once)</p>}
-    </div>
+    </Card>
   );
 }

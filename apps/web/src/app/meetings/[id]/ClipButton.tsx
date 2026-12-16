@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { Icon } from "@/components/icons";
 import { clipWindow, formatClock } from "@/lib/view";
 import { playClip } from "./actions";
 
@@ -27,10 +28,10 @@ export function ClipButton({ meetingId, at, duration, label }: { meetingId: stri
   }
   return (
     <span>
-      <button type="button" className={`play ${state === "playing" ? "on" : ""}`} onClick={click} disabled={state === "loading"}>
-        {state === "loading" ? "…" : state === "playing" ? "■ Stop" : `▶ ${label ?? formatClock(at)}`}
+      <button type="button" className={`play ${state === "playing" ? "on" : ""}`} onClick={click} disabled={state === "loading"} aria-label={state === "playing" ? "Stop clip" : `Play clip at ${formatClock(at)}`}>
+        <Icon name={state === "playing" ? "stop" : "play"} size={11} />{state === "loading" ? "Loading" : state === "playing" ? "Stop" : (label ?? formatClock(at))}
       </button>
-      {error && <span className="error" style={{ marginLeft: 8, fontSize: 13 }}>{error}</span>}
+      {error && <span className="error small" style={{ marginLeft: 8 }}>{error}</span>}
     </span>
   );
 }

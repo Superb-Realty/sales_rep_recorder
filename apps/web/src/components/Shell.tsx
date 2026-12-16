@@ -1,19 +1,31 @@
 import { signOut } from "@/app/login/actions";
+import { Icon } from "./icons";
 import { Nav } from "./Nav";
+import { Avatar } from "./ui";
 
-export function Shell({ name, title, subtitle, children }: { name: string | null; title: string; subtitle?: string; children: React.ReactNode }) {
+const ROLE: Record<string, string> = { sales_head: "Sales head", regional_head: "Regional head", admin: "Admin", rep: "Rep" };
+
+export function Shell({ name, role, title, subtitle, actions, children }: { name: string | null; role?: string; title: string; subtitle?: string; actions?: React.ReactNode; children: React.ReactNode }) {
+  const display = name ?? "Signed in";
   return (
-    <div className="shell">
-      <div className="top">
+    <div className="app">
+      <aside className="side">
+        <div className="brand"><span className="logo"><Icon name="mic" size={18} /></span><div><b>Meeting Recorder</b><span>Superb Realty</span></div></div>
         <Nav />
-        <form action={signOut} className="row"><span className="muted">{name ?? "Signed in"}</span><button className="ghost">Sign out</button></form>
-      </div>
-      <div style={{ marginBottom: 16 }}><h1>{title}</h1>{subtitle && <span className="muted">{subtitle}</span>}</div>
-      {children}
+        <div className="userbox">
+          <Avatar name={display} size={34} />
+          <div className="who"><b>{display}</b><span>{ROLE[role ?? ""] ?? "Sales head"}</span></div>
+          <form action={signOut}><button className="icon-btn" title="Sign out" aria-label="Sign out"><Icon name="logout" size={17} /></button></form>
+        </div>
+      </aside>
+      <main className="main"><div className="main-in">
+        <div className="page-h"><div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{actions}</div>
+        {children}
+      </div></main>
     </div>
   );
 }
 
 export function NotForReps({ name }: { name: string | null }) {
-  return <Shell name={name} title="Not available"><div className="card">This dashboard is for sales heads. Reps use the mobile app.</div></Shell>;
+  return <Shell name={name} role="rep" title="Not available"><div className="card">This dashboard is for sales heads. Reps use the mobile app.</div></Shell>;
 }
