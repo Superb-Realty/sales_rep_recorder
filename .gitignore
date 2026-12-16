@@ -9,3 +9,26 @@ dist
 *.log
 env.local
 *.local
+
+# keys, certificates and cloud credentials
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+service-account*.json
+*-credentials.json
+credentials.json
+
+# generated native projects (expo prebuild / dev client builds)
+apps/mobile/android/
+apps/mobile/ios/
+
+# misc
+.DS_Store
+coverage
+*.tsbuildinfo
+.claude/settings.local.json
