@@ -29,6 +29,12 @@
           "disableIOS": true
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5b3c97b2-5c7e-44c6-b3b5-47a238c5c055"
+      }
+    },
+    "owner": "rajiitd01"
   }
 }
