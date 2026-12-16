@@ -2,6 +2,9 @@
 
 Status: **open**. The M4 bake-off has not been run.
 
+## Adapters
+Two adapters exist: `sarvam.ts` (async job: create, upload, start, poll) and `deepgram.ts` (one synchronous call with a signed URL, `diarize` and `utterances` on). Choose with `TRANSCRIPTION_VENDOR` in the worker env.
+
 ## Decision so far
 Sarvam (batch API, `saaras:v4`, diarization on) is the first adapter, behind `TranscriptionAdapter`.
 Switching vendors means adding one file in `apps/worker/src/adapters/transcription/` and a config value.
@@ -20,5 +23,6 @@ Record per vendor: word error rate on a hand-corrected sample, speaker-label acc
 | Vendor | WER | Speaker accuracy | Mixed-language | $/hour | Turnaround | Trains on our data? |
 |---|---|---|---|---|---|---|
 | Sarvam | | | | | | |
+| Deepgram (nova-3, `hi` / `mr` / `multi`) | | | | | | |
 | (vendor 2) | | | | | | |
 | (vendor 3) | | | | | | |

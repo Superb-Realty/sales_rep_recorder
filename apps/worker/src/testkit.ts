@@ -1,5 +1,5 @@
 import type { MeetingStatus } from "@sr/shared";
-import type { TranscriptionAdapter, VendorState } from "./adapters/transcription";
+import type { TranscriptionAdapter, TranscriptResult, VendorState } from "./adapters/transcription";
 import type { Deps, JobMessage, MeetingState, TranscriptRow } from "./ports";
 
 export function makeWorld(initial: Partial<MeetingState> = {}) {
@@ -10,10 +10,11 @@ export function makeWorld(initial: Partial<MeetingState> = {}) {
     failReason: null as string | null,
     normalizeCalls: 0, submitCalls: 0,
     failMedia: 0, failSend: 0, vendor: { state: "pending" } as VendorState,
+    immediate: null as TranscriptResult | null,
   };
   const transcription: TranscriptionAdapter = {
     vendor: "fake",
-    async submit() { w.submitCalls++; return { vendorJobId: "vj1" }; },
+    async submit() { w.submitCalls++; return w.immediate ? { vendorJobId: "sync", result: w.immediate } : { vendorJobId: "vj1" }; },
     parseCallback: (b) => {
       const id = (b as { job_id?: unknown } | null)?.job_id;
       if (typeof id !== "string") throw new Error("invalid callback");
@@ -22,7 +23,7 @@ export function makeWorld(initial: Partial<MeetingState> = {}) {
     async fetchResult() { return w.vendor; },
   };
   const deps: Deps = {
-    tmpDir: "/tmp", log: () => undefined, transcription, usdPerHour: 1.5,
+    tmpDir: "/tmp", languages: ["hi"], log: () => undefined, transcription, usdPerHour: 1.5,
     repo: {
       get: async () => ({ ...w.m }),
       transition: async (_id, from, to) => { if (!from.includes(w.m.status)) return false; w.m.status = to; return true; },
@@ -42,7 +43,10 @@ export function makeWorld(initial: Partial<MeetingState> = {}) {
       signedUrl: async (p) => `https://signed/${p}`,
     },
     media: { normalize: async () => { if (w.failMedia-- > 0) throw new Error("ffmpeg crashed"); w.normalizeCalls++; return { durationSeconds: 1800 }; } },
-    queue: { send: async (msg) => { if (w.failSend-- > 0) throw new Error("queue down"); w.sent.push(msg); } },
+    queue: { send: async (msg) => {
+      if (w.failSend-- > 0) throw new Error("queue down");
+      if (!w.sent.some((x) => x.job === msg.job && x.meeting_id === msg.meeting_id)) w.sent.push(msg);   // mirrors pgmq dedupe
+    } },
   };
   return { w, deps };
 }

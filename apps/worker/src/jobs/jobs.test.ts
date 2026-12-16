@@ -71,3 +71,31 @@ describe("transcribe", () => {
     expect(w.m.status).toBe("failed"); expect(w.failReason).toContain("bad audio");
   });
 });
+
+describe("transcribe with a synchronous vendor", () => {
+  const ready = () => {
+    const x = makeWorld({ status: "normalized", normalized_path: "t1/m1/normalized.opus", original_path: null, duration_seconds: 3600 });
+    x.w.immediate = { vendor: "fake", languageMix: "hi", segments: [{ speaker: "0", start: 0, end: 1, text: "namaste" }] };
+    return x;
+  };
+  it("completes in one step and queues scoring once", async () => {
+    const { w, deps } = ready();
+    await transcribeJob(deps, "m1");
+    expect(w.m.status).toBe("transcribed"); expect(w.transcripts).toHaveLength(1);
+    expect(w.sent.filter((x) => x.job === "score")).toHaveLength(1);
+    expect(w.m.transcription_job_id).toBeNull();          // nothing to poll for
+  });
+  it("a redelivered message does not transcribe twice", async () => {
+    const { w, deps } = ready();
+    await transcribeJob(deps, "m1"); await transcribeJob(deps, "m1");
+    expect(w.submitCalls).toBe(1); expect(w.sent.filter((x) => x.job === "score")).toHaveLength(1);
+  });
+  it("a crash before completion resubmits and still ends in one transcript", async () => {
+    const { w, deps } = ready(); w.failSend = 1;
+    await expect(transcribeJob(deps, "m1")).rejects.toThrow("queue down");
+    await transcribeJob(deps, "m1");
+    expect(w.m.status).toBe("transcribed"); expect(w.transcripts).toHaveLength(1);
+    expect(w.sent.filter((x) => x.job === "score")).toHaveLength(1);   // not lost by the crash
+    expect(w.submitCalls).toBe(1);                                      // and no second vendor call
+  });
+});

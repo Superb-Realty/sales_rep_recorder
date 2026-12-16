@@ -6,8 +6,13 @@ const msgSchema = z.object({ job: z.enum(["normalize", "transcribe", "score"]), 
 export interface Delivery { msgId: number; readCount: number; raw: unknown }
 
 export function createQueue(pool: Pool, name: string) {
+  if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error("invalid queue name");
+  const table = `q_${name}`;
   const queue: Queue = {
-    async send(msg: JobMessage) { await pool.query("select pgmq.send($1, $2::jsonb)", [name, JSON.stringify(msg)]); },
+    /** Idempotent: no new message when an identical one is still pending (rule 6). */
+    async send(msg: JobMessage) {
+      await pool.query(`select pgmq.send($1, $2::jsonb) where not exists (select 1 from pgmq.${table} where message @> $2::jsonb)`, [name, JSON.stringify(msg)]);
+    },
   };
   return {
     queue,
