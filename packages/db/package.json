@@ -8,5 +8,10 @@
     "lint": "eslint src",
     "typecheck": "tsc -p .",
     "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@sr/shared": "workspace:*",
+    "@types/node": "^26.6.12"
   }
 }
