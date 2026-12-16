@@ -22,8 +22,8 @@ const checklist: Checklist = {
 };
 
 const cfg = loadConfig();
-const llm = createLlm({ provider: cfg.LLM_PROVIDER, anthropicKey: cfg.ANTHROPIC_API_KEY, geminiKey: cfg.GEMINI_API_KEY, model: cfg.SCORING_MODEL, effort: cfg.SCORING_EFFORT });
-if (!llm) throw new Error("set ANTHROPIC_API_KEY or GEMINI_API_KEY to run evals");
+const llm = createLlm({ provider: cfg.LLM_PROVIDER, anthropicKey: cfg.ANTHROPIC_API_KEY, geminiKey: cfg.GEMINI_API_KEY, openaiKey: cfg.OPENAI_API_KEY, model: cfg.SCORING_MODEL, effort: cfg.SCORING_EFFORT });
+if (!llm) throw new Error("set one of ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY to run evals");
 const dir = join(import.meta.dirname, "../../../../evals/cases");
 
 let passed = 0, total = 0, flags = 0, verified = 0, spend = 0;

@@ -12,8 +12,9 @@ const schema = z.object({
   TRANSCRIPTION_SPEAKERS: z.coerce.number().int().min(2).max(20).optional(),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   GEMINI_API_KEY: z.string().min(1).optional(),
-  LLM_PROVIDER: z.enum(["anthropic", "gemini"]).optional(),
-  /** Required for Gemini; defaults to claude-opus-5-5 for Anthropic. */
+  OPENAI_API_KEY: z.string().min(1).optional(),
+  LLM_PROVIDER: z.enum(["anthropic", "gemini", "openai"]).optional(),
+  /** Required for Gemini and OpenAI; defaults to claude-opus-5-5 for Anthropic. */
   SCORING_MODEL: z.string().min(1).optional(),
   /** USD per million tokens. Gemini prices are not built in: set these to get cost_usd, else it is stored as null. */
   SCORING_PRICE_INPUT_PER_MTOK: z.coerce.number().nonnegative().optional(),

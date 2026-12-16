@@ -1,16 +1,24 @@
 import { createAnthropicAdapter, type Effort } from "./anthropic";
 import { createGeminiAdapter } from "./gemini";
+import { createOpenAiAdapter } from "./openai";
 import type { LlmAdapter } from "./index";
 
 export interface LlmConfig {
-  provider?: "anthropic" | "gemini";
-  anthropicKey?: string; geminiKey?: string;
+  provider?: "anthropic" | "gemini" | "openai";
+  anthropicKey?: string; geminiKey?: string; openaiKey?: string;
   model?: string; effort: Effort;
 }
 
 /** Provider comes from LLM_PROVIDER, else from whichever key is set. Returns undefined when no key is configured. */
 export function createLlm(c: LlmConfig): LlmAdapter | undefined {
-  const provider = c.provider ?? (c.geminiKey && !c.anthropicKey ? "gemini" : c.anthropicKey ? "anthropic" : undefined);
+  const keys = [c.anthropicKey && "anthropic", c.geminiKey && "gemini", c.openaiKey && "openai"].filter(Boolean) as ("anthropic" | "gemini" | "openai")[];
+  if (!c.provider && keys.length > 1) throw new Error(`several LLM keys are set (${keys.join(", ")}); set LLM_PROVIDER to choose one`);
+  const provider = c.provider ?? keys[0];
+  if (provider === "openai") {
+    if (!c.openaiKey) return undefined;
+    if (!c.model) throw new Error("SCORING_MODEL must be set when using OpenAI (run `pnpm --filter @sr/worker llm:models:openai` to list the models your key can see)");
+    return createOpenAiAdapter({ apiKey: c.openaiKey, model: c.model });
+  }
   if (provider === "gemini") {
     if (!c.geminiKey) return undefined;
     if (!c.model) throw new Error("SCORING_MODEL must be set when using Gemini (run `pnpm --filter @sr/worker llm:models` to list the models your key can use)");

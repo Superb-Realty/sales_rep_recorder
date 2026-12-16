@@ -42,6 +42,11 @@ describe("createLlm", () => {
     expect(() => createLlm({ geminiKey: "k", effort: "medium" })).toThrow("SCORING_MODEL");
     expect(createLlm({ geminiKey: "k", model: "x", effort: "medium" })?.model).toBe("x");
   });
+  it("refuses to guess when several keys are set, and supports OpenAI", () => {
+    expect(() => createLlm({ geminiKey: "g", openaiKey: "o", effort: "low" })).toThrow("LLM_PROVIDER");
+    expect(createLlm({ provider: "openai", geminiKey: "g", openaiKey: "o", model: "om", effort: "low" })?.model).toBe("om");
+    expect(() => createLlm({ openaiKey: "o", effort: "low" })).toThrow("SCORING_MODEL");
+  });
   it("prefers the explicit provider, defaults Anthropic's model, and returns undefined with no key", () => {
     expect(createLlm({ provider: "anthropic", anthropicKey: "k", geminiKey: "g", effort: "low" })?.model).toBe("claude-opus-5-5");
     expect(createLlm({ provider: "gemini", anthropicKey: "k", geminiKey: "g", model: "gm", effort: "low" })?.model).toBe("gm");
