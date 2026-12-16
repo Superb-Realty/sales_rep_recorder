@@ -16,4 +16,6 @@ const schema = z.object({
   POLL_INTERVAL_MS: z.coerce.number().default(30_000),
 });
 export type Config = z.infer<typeof schema>;
-export const loadConfig = (env: Record<string, string | undefined> = process.env): Config => schema.parse(env);
+/** A blank value (e.g. `WEBHOOK_SECRET=` copied from .env.example) means "not set". */
+export const loadConfig = (env: Record<string, string | undefined> = process.env): Config =>
+  schema.parse(Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v.trim() !== "")));
