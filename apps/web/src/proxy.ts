@@ -14,10 +14,12 @@ export async function proxy(req: NextRequest) {
       },
     },
   });
-  const { data } = await supabase.auth.getUser();
+  // getClaims verifies the token signature locally (asymmetric keys, JWKS cached): no network round trip per request.
+  const { data } = await supabase.auth.getClaims();
   const path = req.nextUrl.pathname;
-  if (!data.user && path !== "/login") return NextResponse.redirect(new URL("/login", req.url));
-  if (data.user && path === "/login") return NextResponse.redirect(new URL("/meetings", req.url));
+  const signedIn = Boolean(data?.claims?.sub);
+  if (!signedIn && path !== "/login") return NextResponse.redirect(new URL("/login", req.url));
+  if (signedIn && path === "/login") return NextResponse.redirect(new URL("/meetings", req.url));
   return res;
 }
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { isStatus, formatIst, matchesFilter, parseFilter, scoreTone, statusInfo, FILTERS } from "@/lib/view";
-import { requireMe } from "@/lib/session";
+import { profileQuery, requireUser, toMe } from "@/lib/session";
 import { signOut } from "../login/actions";
 
 interface Row {
@@ -13,15 +13,18 @@ const TAB: Record<string, string> = { all: "All", scored: "Scored", missing: "No
 
 export default async function MeetingsPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
   const filter = parseFilter((await searchParams).f);
-  const { me, db } = await requireMe();
-  if (me.role === "rep") return <Shell name={me.name}><div className="card">This dashboard is for sales heads. Reps use the mobile app.</div></Shell>;
+  const { db, userId } = await requireUser();
 
-  const [{ data, error }, { data: missing }] = await Promise.all([
+  // One parallel batch: role, meetings and the missing-audio view. RLS limits what each returns; reps are turned away below.
+  const [{ data: prof }, { data, error }, { data: missing }] = await Promise.all([
+    profileQuery(db, userId),
     db.from("meetings")
       .select("id,type,status,started_at,failure_reason,client:clients(name),project:projects(name),rep:profiles!rep_id(display_name),scores(overall)")
       .order("started_at", { ascending: false }).limit(300),
     db.from("missing_audio_meetings").select("id"),
   ]);
+  const me = toMe(userId, prof);
+  if (me.role === "rep") return <Shell name={me.name}><div className="card">This dashboard is for sales heads. Reps use the mobile app.</div></Shell>;
   const missingIds = new Set((missing ?? []).map((m) => m.id as string));
   const rows = ((data ?? []) as unknown as Row[]).filter((r) => isStatus(r.status))
     .map((r) => ({ ...r, isMissing: missingIds.has(r.id) }))

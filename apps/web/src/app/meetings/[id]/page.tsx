@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { isMissingAudio, transcriptSegmentSchema, type MeetingStatus } from "@sr/shared";
-import { requireMe } from "@/lib/session";
+import { profileQuery, requireUser, toMe } from "@/lib/session";
 import { formatClock, formatIst, isStatus, scoreTone, statusInfo, storedScore } from "@/lib/view";
 import { ClipButton } from "./ClipButton";
 import { NoteForm } from "./NoteForm";
@@ -19,24 +19,27 @@ const segments = z.array(transcriptSegmentSchema);
 export default async function MeetingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
-  const { me, db } = await requireMe();
-  if (me.role === "rep") return <div className="shell"><div className="card">This dashboard is for sales heads.</div></div>;
+  const { db, userId } = await requireUser();
 
-  const { data: m } = await db.from("meetings")
-    .select("id,type,status,started_at,failure_reason,client_form,client:clients(name),project:projects(name),rep:profiles!rep_id(display_name)")
-    .eq("id", id).maybeSingle();
+  // One parallel batch (a round trip to the database costs far more than the work in it).
+  const [{ data: prof }, { data: m }, { data: scoreRows }, { data: tr }, { data: rec }, { data: notes }] = await Promise.all([
+    profileQuery(db, userId),
+    db.from("meetings")
+      .select("id,type,status,started_at,failure_reason,client_form,client:clients(name),project:projects(name),rep:profiles!rep_id(display_name)")
+      .eq("id", id).maybeSingle(),
+    db.from("scores").select("overall,summary,rep_speaker,model,areas,flags,coaching,quality").eq("meeting_id", id).limit(1),
+    db.from("transcripts").select("segments").eq("meeting_id", id).maybeSingle(),
+    db.from("recordings").select("normalized_path,duration_seconds").eq("meeting_id", id).maybeSingle(),
+    db.from("coaching_notes").select("id,body,created_at,author:profiles!author_id(display_name)").eq("meeting_id", id).order("created_at", { ascending: false }),
+  ]);
+  const me = toMe(userId, prof);
+  if (me.role === "rep") return <div className="shell"><div className="card">This dashboard is for sales heads.</div></div>;
   if (!m) notFound();                                   // not found or not visible under RLS: same answer
   const meeting = m as unknown as MeetingRow;
   const status = (isStatus(meeting.status) ? meeting.status : "logged") as MeetingStatus;
   const missing = isMissingAudio({ status, started_at: new Date(meeting.started_at) });
   const badge = statusInfo(status, missing);
 
-  const [{ data: scoreRows }, { data: tr }, { data: rec }, { data: notes }] = await Promise.all([
-    db.from("scores").select("overall,summary,rep_speaker,model,areas,flags,coaching,quality").eq("meeting_id", id).limit(1),
-    db.from("transcripts").select("segments").eq("meeting_id", id).maybeSingle(),
-    db.from("recordings").select("normalized_path,duration_seconds").eq("meeting_id", id).maybeSingle(),
-    db.from("coaching_notes").select("id,body,created_at,author:profiles!author_id(display_name)").eq("meeting_id", id).order("created_at", { ascending: false }),
-  ]);
   const parsed = scoreRows?.[0] ? storedScore.safeParse(scoreRows[0]) : null;
   const score = parsed?.success ? parsed.data : null;
   const segs = tr ? segments.safeParse(tr.segments) : null;
