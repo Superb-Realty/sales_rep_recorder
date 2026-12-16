@@ -5,7 +5,7 @@ import { supabase } from "../../lib/supabase";
 const clientRow = z.object({ id: z.string(), name: z.string(), phone: z.string() });
 const projectRow = z.object({ id: z.string(), name: z.string() });
 const meetingRow = z.object({
-  id: z.string(), status: z.string(), type: z.string(), started_at: z.string(),
+  id: z.string(), team_id: z.string(), status: z.string(), type: z.string(), started_at: z.string(),
   ended_at: z.string().nullable(), client_form: z.record(z.string(), z.unknown()),
   clients: z.object({ name: z.string() }).nullable(), projects: z.object({ name: z.string() }).nullable(),
 });
@@ -26,7 +26,7 @@ export async function listProjects(): Promise<ProjectRow[]> {
 }
 export async function listMyMeetings(): Promise<MeetingListRow[]> {
   const r = await supabase.from("meetings")
-    .select("id,status,type,started_at,ended_at,client_form,clients(name),projects(name)")
+    .select("id,team_id,status,type,started_at,ended_at,client_form,clients(name),projects(name)")
     .order("started_at", { ascending: false }).limit(50);
   return z.array(meetingRow).parse(must(r));
 }

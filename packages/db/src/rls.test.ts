@@ -27,11 +27,18 @@ const ids = (rows: Record<string, unknown>[]) => rows.map((r) => r.id as string)
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(`
-    create role authenticated; create schema auth;
+    create role authenticated; create role anon; create schema auth;
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;`);
+    grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;
+    create schema storage;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint);
+    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated; grant all on storage.objects to authenticated;
+    create schema pgmq; create table pgmq.q (msg jsonb);
+    create function pgmq.send(queue text, msg jsonb) returns bigint language sql as $$ insert into pgmq.q values (msg) returning 1::bigint $$;`);
   const files = readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql") && !f.includes("pgmq")).sort();
   for (const f of files) await db.exec(readFileSync(join(root, "migrations", f), "utf8"));
   await db.exec(readFileSync(join(root, "seed.sql"), "utf8"));
@@ -104,5 +111,38 @@ describe("schema", () => {
     await db.exec(`update meetings set started_at = now() - interval '25 hours' where id='${M2}'`);
     const r = await db.query<{ id: string }>("select id from missing_audio_meetings");
     expect(r.rows.map((x) => x.id)).toEqual([M2]);
+  });
+});
+
+describe("audio upload (M3)", () => {
+  const path = (team: string, m: string) => `${team}/${m}/original.m4a`;
+  const putObj = (n: number, p: string) => as(n, `insert into storage.objects (bucket_id, name) values ('meeting-audio','${p}')`);
+  const complete = (n: number, m: string, p: string) => as(n, `select complete_upload('${m}','${p}','m4a',1000) as s`);
+
+  it("rep can upload to own logged meeting only", async () => {
+    await putObj(1, path(T1, M1));
+    await expect(putObj(2, path(T1, M1))).rejects.toThrow();   // other rep
+    await expect(putObj(1, path(T2, M1))).rejects.toThrow();   // wrong team prefix
+    await expect(putObj(1, `${T1}/${M1}/evil.sh`)).rejects.toThrow(); // bad filename
+    await expect(putObj(4, path(T1, M1))).rejects.toThrow();   // sales head can't upload
+  });
+  it("completion rejects a missing object and non-owners", async () => {
+    await expect(complete(3, M3, path(T2, M3))).rejects.toThrow(/object not uploaded/);
+    await expect(complete(2, M1, path(T1, M1))).rejects.toThrow(/not yours/);
+  });
+  it("completion is idempotent: one recording, one queue message", async () => {
+    expect((await complete(1, M1, path(T1, M1)))[0]?.s).toBe("uploaded");
+    expect((await complete(1, M1, path(T1, M1)))[0]?.s).toBe("uploaded");
+    expect((await db.query("select 1 from recordings where meeting_id=$1", [M1])).rows).toHaveLength(1);
+    expect((await db.query("select 1 from pgmq.q")).rows).toHaveLength(1);
+    const m = await db.query<{ status: string }>("select status from meetings where id=$1", [M1]);
+    expect(m.rows[0]?.status).toBe("uploaded");
+  });
+  it("no more uploads once the meeting is past logged", async () => {
+    await expect(putObj(1, path(T1, M1))).rejects.toThrow();
+  });
+  it("audio objects follow meeting visibility", async () => {
+    expect(await as(4, "select id from storage.objects")).toHaveLength(1); // sales head of T1
+    expect(await as(3, "select id from storage.objects")).toHaveLength(0); // rep of T2
   });
 });
