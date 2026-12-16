@@ -8,5 +8,9 @@
     "lint": "eslint src",
     "typecheck": "tsc -p .",
     "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@sr/shared": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

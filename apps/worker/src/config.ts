@@ -10,6 +10,11 @@ const schema = z.object({
   TRANSCRIPTION_LANGUAGES: z.string().default("hi-IN").transform((v) => v.split(",").map((x) => x.trim()).filter(Boolean)),
   /** Blank = Sarvam detects the number of speakers. Set 2-20 to force a count. */
   TRANSCRIPTION_SPEAKERS: z.coerce.number().int().min(2).max(20).optional(),
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  SCORING_MODEL: z.string().default("claude-opus-5-5"),
+  SCORING_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
+  /** Transcripts with fewer words than this are not scored (the sales head sees a clear reason instead). */
+  SCORING_MIN_WORDS: z.coerce.number().int().min(1).default(40),
   TRANSCRIPTION_USD_PER_HOUR: z.coerce.number().positive().optional(),
   WEBHOOK_SECRET: z.string().min(16).optional(),
   PORT: z.coerce.number().default(8080),

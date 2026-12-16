@@ -1,6 +1,8 @@
 import type { MeetingStatus } from "@sr/shared";
 import type { TranscriptionAdapter, TranscriptOutput, VendorState } from "./adapters/transcription";
-import type { Deps, JobMessage, MeetingState, TranscriptRow } from "./ports";
+import type { Checklist } from "@sr/scoring";
+import type { LlmAdapter, LlmUsage, StructuredResult } from "./adapters/llm";
+import type { Deps, JobMessage, MeetingState, ScoreRow, ScoringInput, TranscriptRow } from "./ports";
 
 export function makeWorld(initial: Partial<MeetingState> = {}) {
   const w = {
@@ -11,6 +13,8 @@ export function makeWorld(initial: Partial<MeetingState> = {}) {
     normalizeCalls: 0, submitCalls: 0,
     failMedia: 0, failSend: 0, vendor: { state: "pending" } as VendorState,
     immediate: null as TranscriptOutput | null,
+    scoring: null as ScoringInput | null, scores: [] as ScoreRow[], llmCalls: [] as { user: string }[], llmReplies: [] as (unknown | Error)[],
+    usage: { inputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 } as LlmUsage,
   };
   const transcription: TranscriptionAdapter = {
     vendor: "fake",
@@ -22,7 +26,17 @@ export function makeWorld(initial: Partial<MeetingState> = {}) {
     },
     async fetchResult() { return w.vendor; },
   };
+  const llm: LlmAdapter = {
+    model: "claude-opus-5-5",
+    async completeStructured<T>(req: { user: string }): Promise<StructuredResult<T>> {
+      w.llmCalls.push({ user: req.user });
+      const r = w.llmReplies.shift();
+      if (r instanceof Error) throw r;
+      return { value: (r ?? null) as T | null, usage: w.usage, model: "claude-opus-5-5" };
+    },
+  };
   const deps: Deps = {
+    llm, minWords: 10,
     tmpDir: "/tmp", languages: ["hi-IN"], log: () => undefined, transcription, usdPerHour: 1.5,
     repo: {
       get: async () => ({ ...w.m }),
@@ -35,6 +49,9 @@ export function makeWorld(initial: Partial<MeetingState> = {}) {
       saveTranscript: async (_id, _t, t) => { w.transcripts = [t]; },
       findByVendorJob: async (j) => (j === w.m.transcription_job_id ? w.m.id : null),
       listTranscribing: async () => (w.m.status === "transcribing" ? [w.m.id] : []),
+      getScoringInput: async () => w.scoring,
+      hasScore: async (_id, c) => w.scores.some((s) => s.checklistId === c),
+      saveScore: async (s) => { if (!w.scores.some((x) => x.checklistId === s.checklistId)) w.scores.push(s); },
     },
     blob: {
       download: async () => { w.order.push("download"); },
@@ -50,3 +67,18 @@ export function makeWorld(initial: Partial<MeetingState> = {}) {
   };
   return { w, deps };
 }
+
+export const CHECKLIST: Checklist = { id: "cl1", version: 1, projectName: "Sample", items: [{ id: "intro", label: "Introduces self" }, { id: "price", label: "Discusses pricing" }], weights: { intro: 1, price: 3 } };
+export const SEGMENTS = [
+  { speaker: "S1", start: 1, end: 5, text: "Namaste, main Rahul Superb Realty se bol raha hoon, aapka swagat hai." },
+  { speaker: "S2", start: 6, end: 9, text: "Mala 2 BHK pahije, budget kitna hoga ya project mein?" },
+  { speaker: "S1", start: 65, end: 70, text: "2 BHK ka price ek crore bees lakh hai, all inclusive, payment plan bhi hai." },
+];
+export const GOOD_SCORE = {
+  rep_speaker: "S1",
+  areas: [{ id: "intro", score: 8, reasoning: "Introduced." }, { id: "price", score: 5, reasoning: "Gave price." }],
+  flags: [{ kind: "strength", area_id: "intro", segment: 0, quote: "main Rahul Superb Realty se bol raha hoon", note: "Clear intro" }],
+  summary: "Decent.", coaching: [{ area_id: "price", suggestion: "Explain payment plan." }],
+};
+export const scorable = () => makeWorld({ status: "transcribed", duration_seconds: 120, original_path: null, normalized_path: "t1/m1/normalized.opus" });
+export const withInput = (w: ReturnType<typeof makeWorld>["w"]) => { w.scoring = { type: "office", clientForm: { interest: "hot" }, durationSeconds: 120, segments: SEGMENTS, checklist: CHECKLIST }; };

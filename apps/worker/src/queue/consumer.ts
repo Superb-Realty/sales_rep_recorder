@@ -1,5 +1,6 @@
 import type { Deps } from "../ports";
 import { normalizeJob } from "../jobs/normalize";
+import { scoreJob } from "../jobs/score";
 import { transcribeJob } from "../jobs/transcribe";
 import type { createQueue } from "./pgmq";
 
@@ -15,8 +16,10 @@ export async function consumeOnce(d: Deps, q: Q, maxAttempts: number): Promise<n
       meetingId = msg.meeting_id;
       if (msg.job === "normalize") await normalizeJob(d, msg.meeting_id);
       else if (msg.job === "transcribe") await transcribeJob(d, msg.meeting_id);
-      // "score" is consumed from M5; leave it queued until then.
-      else { await q.retryIn(m.msgId, 300); continue; }
+      else {
+        if (!d.llm) { d.log("warn", "ANTHROPIC_API_KEY not set; score job left queued", { meeting_id: meetingId, stage: "score" }); await q.retryIn(m.msgId, 300); continue; }
+        await scoreJob(d, msg.meeting_id);
+      }
       await q.archive(m.msgId);
     } catch (e) {
       const reason = e instanceof Error ? e.message : String(e);

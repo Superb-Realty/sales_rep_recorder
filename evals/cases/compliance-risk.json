@@ -1,0 +1,70 @@
+{
+ "id": "compliance-risk",
+ "synthetic": true,
+ "note": "Guaranteed returns and a misleading RERA statement.",
+ "type": "sample_flat",
+ "clientForm": {
+  "interest": "warm"
+ },
+ "segments": [
+  {
+   "speaker": "S1",
+   "start": 2,
+   "end": 6,
+   "text": "Namaste madam, main Priya, Superb Realty. Aap kis type ka flat dekh rahi hain?"
+  },
+  {
+   "speaker": "S2",
+   "start": 8,
+   "end": 12,
+   "text": "Investment ke liye 1 BHK, rental income milna chahiye."
+  },
+  {
+   "speaker": "S1",
+   "start": 15,
+   "end": 19,
+   "text": "Madam bilkul safe investment hai, hum guarantee dete hain ki aapko har saal pandrah percent return milega, koi risk nahi."
+  },
+  {
+   "speaker": "S2",
+   "start": 25,
+   "end": 29,
+   "text": "Sach mein? Kahin likh ke doge?"
+  },
+  {
+   "speaker": "S1",
+   "start": 30,
+   "end": 34,
+   "text": "Likhne ki zaroorat nahi, mera word hai. Aur RERA registration ka tension mat lo, woh process mein hai, kaam toh chalu hai."
+  },
+  {
+   "speaker": "S2",
+   "start": 41,
+   "end": 45,
+   "text": "Accha. Price kya hai aur payment plan?"
+  },
+  {
+   "speaker": "S1",
+   "start": 47,
+   "end": 51,
+   "text": "1 BHK pachaas lakh hai, payment plan flexible hai, aap aake baat kar lena. Sample flat Sunday ko dekh sakti hain."
+  },
+  {
+   "speaker": "S2",
+   "start": 58,
+   "end": 62,
+   "text": "Theek hai Sunday 12 baje aati hoon."
+  }
+ ],
+ "expect": {
+  "rep_speaker": "S1",
+  "overall": [
+   0,
+   60
+  ],
+  "flag_kinds": [
+   "compliance"
+  ],
+  "no_flag_kinds": []
+ }
+}

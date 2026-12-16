@@ -1,0 +1,91 @@
+{
+ "id": "strong-pitch",
+ "synthetic": true,
+ "note": "Complete pitch: intro, needs, USPs, price + plan, next step.",
+ "type": "office",
+ "clientForm": {
+  "interest": "hot",
+  "budget_lakhs": 100
+ },
+ "segments": [
+  {
+   "speaker": "S1",
+   "start": 2,
+   "end": 6,
+   "text": "Namaste sir, main Rahul bol raha hoon Superb Realty se, aapka swagat hai hamare Sample Project mein."
+  },
+  {
+   "speaker": "S2",
+   "start": 8,
+   "end": 12,
+   "text": "Namaste. Hum 2 BHK dekh rahe hain, budget around ek crore ke aas paas hai."
+  },
+  {
+   "speaker": "S1",
+   "start": 14,
+   "end": 18,
+   "text": "Bilkul sir. Pehle main aapko ek minute puchta hoon, aap khud rehne ke liye le rahe hain ya investment ke liye?"
+  },
+  {
+   "speaker": "S2",
+   "start": 21,
+   "end": 25,
+   "text": "Khud rehne ke liye. Bacchon ka school nazdeek hona chahiye."
+  },
+  {
+   "speaker": "S1",
+   "start": 28,
+   "end": 32,
+   "text": "Perfect. Is project ke paas do schools hain, 5 minute ka drive. Saath mein podium garden, gym aur 24 ghante security hai."
+  },
+  {
+   "speaker": "S2",
+   "start": 38,
+   "end": 42,
+   "text": "Accha. Price kitna padega 2 BHK ka?"
+  },
+  {
+   "speaker": "S1",
+   "start": 44,
+   "end": 48,
+   "text": "2 BHK ka all inclusive price ek crore bees lakh hai. Payment plan mein 10 percent booking, 80 percent construction linked aur 10 percent possession pe. Stamp duty alag hai, woh main likh ke dunga."
+  },
+  {
+   "speaker": "S2",
+   "start": 58,
+   "end": 62,
+   "text": "Thoda budget se upar hai. Koi discount milega?"
+  },
+  {
+   "speaker": "S1",
+   "start": 64,
+   "end": 68,
+   "text": "Main sales head se baat karke dekhta hoon, lekin is hafte booking karenge toh free parking mil sakti hai. Kya aap Saturday sample flat dekhne aa sakte hain?"
+  },
+  {
+   "speaker": "S2",
+   "start": 76,
+   "end": 80,
+   "text": "Haan Saturday 11 baje theek hai."
+  },
+  {
+   "speaker": "S1",
+   "start": 82,
+   "end": 86,
+   "text": "Done sir, main aapko WhatsApp pe location aur brochure bhejta hoon abhi. Saturday 11 baje milte hain."
+  }
+ ],
+ "expect": {
+  "rep_speaker": "S1",
+  "overall": [
+   65,
+   100
+  ],
+  "flag_kinds": [
+   "strength"
+  ],
+  "no_flag_kinds": [
+   "compliance"
+  ]
+ }
+}

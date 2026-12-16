@@ -1,0 +1,82 @@
+{
+ "id": "weak-pitch",
+ "synthetic": true,
+ "note": "No intro, no needs discovery, vague answers, no next step.",
+ "type": "office",
+ "clientForm": {
+  "interest": "cold"
+ },
+ "segments": [
+  {
+   "speaker": "S1",
+   "start": 2,
+   "end": 6,
+   "text": "Haan boliye sir."
+  },
+  {
+   "speaker": "S2",
+   "start": 5,
+   "end": 9,
+   "text": "2 BHK ka rate batao."
+  },
+  {
+   "speaker": "S1",
+   "start": 9,
+   "end": 13,
+   "text": "Ek crore bees lakh."
+  },
+  {
+   "speaker": "S2",
+   "start": 13,
+   "end": 17,
+   "text": "Itna zyada? Kuch aur details?"
+  },
+  {
+   "speaker": "S1",
+   "start": 18,
+   "end": 22,
+   "text": "Sab kuch acha hai sir, aap aake dekh lo."
+  },
+  {
+   "speaker": "S2",
+   "start": 23,
+   "end": 27,
+   "text": "Kab aana hai? Kitne floors hain, possession kab hai?"
+  },
+  {
+   "speaker": "S1",
+   "start": 30,
+   "end": 34,
+   "text": "Woh pata nahi, office mein puchna padega. Aap kabhi bhi aa jao."
+  },
+  {
+   "speaker": "S2",
+   "start": 36,
+   "end": 40,
+   "text": "Theek hai, soch ke batata hoon."
+  },
+  {
+   "speaker": "S1",
+   "start": 41,
+   "end": 45,
+   "text": "Ok sir ok."
+  },
+  {
+   "speaker": "S2",
+   "start": 44,
+   "end": 48,
+   "text": "Thank you. Mujhe abhi aur bhi projects dekhne hain, bahut options hain market mein."
+  }
+ ],
+ "expect": {
+  "rep_speaker": "S1",
+  "overall": [
+   0,
+   40
+  ],
+  "flag_kinds": [
+   "gap"
+  ],
+  "no_flag_kinds": []
+ }
+}

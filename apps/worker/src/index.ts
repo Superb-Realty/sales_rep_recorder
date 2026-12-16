@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
 import { createTranscriptionAdapter } from "./adapters/transcription/factory";
+import { createAnthropicAdapter } from "./adapters/llm/anthropic";
 import { createBlob } from "./blob-supabase";
 import { loadConfig } from "./config";
 import { finalizeTranscription } from "./jobs/transcribe";
@@ -20,7 +21,8 @@ const q = createQueue(pool, cfg.QUEUE_NAME);
 const repo = createRepo(pool);
 const deps: Deps = {
   repo, blob: createBlob(cfg.SUPABASE_URL, cfg.SUPABASE_SERVICE_ROLE_KEY), media, queue: q.queue,
-  transcription: createTranscriptionAdapter(cfg), log, tmpDir: await mkdtemp(join(tmpdir(), "sr-worker-")), usdPerHour: cfg.TRANSCRIPTION_USD_PER_HOUR,
+  transcription: createTranscriptionAdapter(cfg), log, tmpDir: await mkdtemp(join(tmpdir(), "sr-worker-")), usdPerHour: cfg.TRANSCRIPTION_USD_PER_HOUR, minWords: cfg.SCORING_MIN_WORDS,
+  llm: cfg.ANTHROPIC_API_KEY ? createAnthropicAdapter({ apiKey: cfg.ANTHROPIC_API_KEY, model: cfg.SCORING_MODEL, effort: cfg.SCORING_EFFORT }) : undefined,
   languages: cfg.TRANSCRIPTION_LANGUAGES, speakers: cfg.TRANSCRIPTION_SPEAKERS,
 };
 
