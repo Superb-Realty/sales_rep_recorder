@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AppState, Button, SafeAreaView } from "react-native";
+import { AppState } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import { LoginScreen } from "./features/auth/LoginScreen";
@@ -35,15 +36,14 @@ export default function App() {
   useSharedAudio((f) => setScreen({ name: "attach", id: null, file: { uri: f.path, name: f.fileName, mime: f.mimeType, size: f.size ?? 0 } }));
 
   if (!ready) return null;
-  if (!session) return <SafeAreaView style={{ flex: 1 }}><LoginScreen /></SafeAreaView>;
+  if (!session) return <SafeAreaProvider><LoginScreen /></SafeAreaProvider>;
   const home = () => { setRefresh((r) => r + 1); setScreen({ name: "list" }); };
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      {screen.name === "list" && <MeetingListScreen refreshKey={refresh} onNew={() => setScreen({ name: "new" })} onForm={(id) => setScreen({ name: "form", id })} onAttach={(id) => setScreen({ name: "attach", id, file: null })} />}
+    <SafeAreaProvider>
+      {screen.name === "list" && <MeetingListScreen refreshKey={refresh} onSignOut={() => void supabase.auth.signOut()} onNew={() => setScreen({ name: "new" })} onForm={(id) => setScreen({ name: "form", id })} onAttach={(id) => setScreen({ name: "attach", id, file: null })} />}
       {screen.name === "attach" && <AttachAudioScreen initialFile={screen.file} meetingId={screen.id} onDone={home} />}
       {screen.name === "new" && <NewMeetingScreen onCancel={home} onLogged={(id) => setScreen({ name: "form", id })} />}
       {screen.name === "form" && <PostMeetingScreen meetingId={screen.id} onDone={home} />}
-      {screen.name === "list" && <Button title="Sign out" onPress={() => void supabase.auth.signOut()} />}
-    </SafeAreaView>
+    </SafeAreaProvider>
   );
 }

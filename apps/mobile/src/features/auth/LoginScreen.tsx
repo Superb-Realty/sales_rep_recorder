@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { Button, Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "../../lib/supabase";
+import { Button, Card, ErrorText, Field } from "../../ui/kit";
+import { c } from "../../ui/theme";
 
 export function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -14,12 +17,20 @@ export function LoginScreen() {
     setBusy(false);
   }
   return (
-    <View style={{ padding: 24, gap: 12, flex: 1, justifyContent: "center" }}>
-      <Text style={{ fontSize: 22, fontWeight: "600" }}>Sales Recorder</Text>
-      <TextInput placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} style={{ borderWidth: 1, padding: 10 }} />
-      <TextInput placeholder="Password" secureTextEntry value={password} onChangeText={setPassword} style={{ borderWidth: 1, padding: 10 }} />
-      {err && <Text style={{ color: "crimson" }}>{err}</Text>}
-      <Button title={busy ? "Signing in…" : "Sign in"} onPress={submit} disabled={busy || !email || !password} />
-    </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center", padding: 20 }}>
+      <View style={{ alignItems: "center", marginBottom: 28 }}>
+        <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: c.primary, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontSize: 30 }}>🎙</Text>
+        </View>
+        <Text style={{ fontSize: 26, fontWeight: "700", marginTop: 14, color: c.text }}>Sales Recorder</Text>
+        <Text style={{ color: c.muted, marginTop: 4 }}>Superb Realty</Text>
+      </View>
+      <Card style={{ gap: 14 }}>
+        <Field label="Email" placeholder="you@company.com" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
+        <Field label="Password" placeholder="••••••••" secureTextEntry value={password} onChangeText={setPassword} />
+        <ErrorText>{err}</ErrorText>
+        <Button title="Sign in" onPress={submit} busy={busy} disabled={!email || !password} />
+      </Card>
+    </SafeAreaView>
   );
 }

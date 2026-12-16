@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button, Pressable, Text, TextInput, View } from "react-native";
 import { postMeetingForm, type PostMeetingForm } from "@sr/shared";
+import { Button, Card, Chip, ErrorText, Field, Row, Screen, SectionTitle } from "../../ui/kit";
 import { savePostMeetingForm } from "./api";
 
 export function PostMeetingScreen({ meetingId, onDone }: { meetingId: string; onDone: () => void }) {
@@ -9,28 +9,29 @@ export function PostMeetingScreen({ meetingId, onDone }: { meetingId: string; on
   const [nextStep, setNextStep] = useState("");
   const [notes, setNotes] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   async function save() {
     const b = budget.trim() ? Number(budget) : undefined;
     const parsed = postMeetingForm.safeParse({ interest, budget_lakhs: b, next_step: nextStep || undefined, notes: notes || undefined });
-    if (!parsed.success) { setErr("Please choose interest level and check the budget"); return; }
+    if (!parsed.success) { setErr("Choose an interest level and check the budget is a number."); return; }
+    setBusy(true);
     try { await savePostMeetingForm(meetingId, parsed.data); onDone(); }
     catch (e) { setErr(e instanceof Error ? e.message : "Failed"); }
+    setBusy(false);
   }
   return (
-    <View style={{ padding: 16, gap: 10 }}>
-      <Text style={{ fontWeight: "600" }}>How interested is the client?</Text>
-      <View style={{ flexDirection: "row", gap: 6 }}>
-        {(["hot", "warm", "cold"] as const).map((i) => (
-          <Pressable key={i} onPress={() => setInterest(i)} style={{ padding: 10, borderWidth: 1, backgroundColor: interest === i ? "#dbeafe" : "white" }}><Text>{i}</Text></Pressable>
-        ))}
-      </View>
-      <TextInput placeholder="Budget (lakhs)" keyboardType="numeric" value={budget} onChangeText={setBudget} style={{ borderWidth: 1, padding: 8 }} />
-      <TextInput placeholder="Agreed next step" value={nextStep} onChangeText={setNextStep} style={{ borderWidth: 1, padding: 8 }} />
-      <TextInput placeholder="Notes" multiline value={notes} onChangeText={setNotes} style={{ borderWidth: 1, padding: 8, minHeight: 80 }} />
-      {err && <Text style={{ color: "crimson" }}>{err}</Text>}
-      <Button title="Save" onPress={save} />
-      <Button title="Skip for now" onPress={onDone} />
-    </View>
+    <Screen title="After the meeting" subtitle="Takes 30 seconds" onBack={onDone}>
+      <SectionTitle>Interest level</SectionTitle>
+      <Row>{(["hot", "warm", "cold"] as const).map((i) => <Chip key={i} label={i[0]!.toUpperCase() + i.slice(1)} on={interest === i} onPress={() => setInterest(i)} />)}</Row>
+      <Card style={{ gap: 14 }}>
+        <Field label="Budget (₹ lakhs)" placeholder="e.g. 120" keyboardType="numeric" value={budget} onChangeText={setBudget} />
+        <Field label="Agreed next step" placeholder="e.g. Site visit on Saturday" value={nextStep} onChangeText={setNextStep} />
+        <Field label="Notes" placeholder="Anything worth remembering" multiline value={notes} onChangeText={setNotes} />
+      </Card>
+      <ErrorText>{err}</ErrorText>
+      <Button title="Save" onPress={save} busy={busy} />
+      <Button title="Skip for now" variant="ghost" onPress={onDone} />
+    </Screen>
   );
 }

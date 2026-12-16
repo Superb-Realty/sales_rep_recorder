@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Button, Pressable, Switch, Text, View } from "react-native";
+import { Pressable, Switch, Text } from "react-native";
+import { Button, Card, ErrorText, Muted, Row, Screen, SectionTitle } from "../../ui/kit";
+import { c } from "../../ui/theme";
 import * as DocumentPicker from "expo-document-picker";
 import { listMyMeetings, type MeetingListRow } from "../meeting/api";
 import { enqueue, type UploadItem } from "./queue";
@@ -41,24 +43,32 @@ export function AttachAudioScreen({ initialFile, meetingId, onDone }: { initialF
   }
 
   return (
-    <View style={{ padding: 16, gap: 10 }}>
-      <Text style={{ fontWeight: "600" }}>Attach meeting audio</Text>
-      <Text>{file ? `${file.name} (${Math.round(file.size / 1024)} KB)` : "No file selected"}</Text>
-      <Button title={file ? "Choose a different file" : "Choose audio file"} onPress={pick} />
-      <Text style={{ fontWeight: "600" }}>Which meeting?</Text>
-      {choices.length === 0 && <Text>No meetings are waiting for audio.</Text>}
-      {choices.map((c) => (
-        <Pressable key={c.id} onPress={() => setTarget(c.id)} style={{ padding: 10, borderWidth: 1, backgroundColor: target === c.id ? "#dbeafe" : "white" }}>
-          <Text>{c.clients?.name} · {c.projects?.name} · {new Date(c.started_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</Text>
-        </Pressable>
-      ))}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Switch value={mobile} onValueChange={(v) => { setMobile(v); void saveSettings({ allowMobileData: v }); }} />
-        <Text style={{ flex: 1 }}>Allow upload on mobile data (default: Wi-Fi only)</Text>
-      </View>
-      {msg && <Text style={{ color: "crimson" }}>{msg}</Text>}
+    <Screen title="Attach audio" subtitle="Upload the phone recording of this meeting" onBack={onDone}>
+      <SectionTitle>Audio file</SectionTitle>
+      <Card>
+        <Text style={{ color: c.text, fontWeight: "600" }}>{file ? file.name : "No file selected"}</Text>
+        {file && <Muted>{(file.size / 1024 / 1024).toFixed(1)} MB</Muted>}
+        <Button title={file ? "Choose a different file" : "Choose audio file"} variant="secondary" onPress={pick} />
+      </Card>
+      <SectionTitle>Which meeting?</SectionTitle>
+      {choices.length === 0 && <Muted>No meetings are waiting for audio.</Muted>}
+      {choices.map((m) => {
+        const on = target === m.id;
+        return (
+          <Pressable key={m.id} onPress={() => setTarget(m.id)} style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: on ? c.primary : c.line, backgroundColor: on ? c.primarySoft : "#fff" }}>
+            <Text style={{ fontWeight: "600", color: c.text }}>{m.clients?.name}</Text>
+            <Muted>{m.projects?.name} · {new Date(m.started_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Muted>
+          </Pressable>
+        );
+      })}
+      <Card>
+        <Row style={{ flexWrap: "nowrap" }}>
+          <Switch value={mobile} onValueChange={(v) => { setMobile(v); void saveSettings({ allowMobileData: v }); }} />
+          <Text style={{ flex: 1, color: c.text }}>Allow upload on mobile data (default: Wi-Fi only)</Text>
+        </Row>
+      </Card>
+      <ErrorText>{msg}</ErrorText>
       <Button title="Attach and upload" onPress={attach} disabled={!file || !target} />
-      <Button title="Cancel" onPress={onDone} />
-    </View>
+    </Screen>
   );
 }
