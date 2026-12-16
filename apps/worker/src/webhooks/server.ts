@@ -5,8 +5,18 @@ import { finalizeTranscription } from "../jobs/transcribe";
 
 const safeEq = (a: string, b: string): boolean => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-export function createWebhookServer(d: Deps, secret: string | undefined): Server {
+import type { IncomingMessage, ServerResponse } from "node:http";
+
+/** `extra` handles additional routes (the admin API); it returns true when it served the request. */
+export type ExtraRoutes = (req: IncomingMessage, res: ServerResponse) => Promise<boolean>;
+
+export function createWebhookServer(d: Deps, secret: string | undefined, extra?: ExtraRoutes): Server {
   return createServer((req, res) => {
+    if (!extra) { route(req, res); return; }
+    extra(req, res).then((served) => { if (!served) route(req, res); }).catch(() => { if (!res.headersSent) res.writeHead(500).end(); });
+  });
+
+  function route(req: IncomingMessage, res: ServerResponse): void {
     if (req.method === "GET" && req.url === "/healthz") { res.writeHead(200).end("ok"); return; }
     if (req.method !== "POST" || req.url !== "/webhooks/transcription") { res.writeHead(404).end(); return; }
     // Sarvam echoes the configured auth token in this header.
@@ -27,5 +37,5 @@ export function createWebhookServer(d: Deps, secret: string | undefined): Server
         }
       })();
     });
-  });
+  }
 }

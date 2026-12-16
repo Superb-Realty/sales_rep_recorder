@@ -5,6 +5,8 @@ import { z } from "zod";
 import { isMissingAudio, transcriptSegmentSchema, type MeetingStatus } from "@sr/shared";
 import { profileQuery, requireUser, toMe } from "@/lib/session";
 import { formatClock, formatIst, isStatus, scoreTone, statusInfo, storedScore } from "@/lib/view";
+import { Nav } from "@/components/Nav";
+import { NotForReps } from "@/components/Shell";
 import { ClipButton } from "./ClipButton";
 import { NoteForm } from "./NoteForm";
 
@@ -33,7 +35,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
     db.from("coaching_notes").select("id,body,created_at,author:profiles!author_id(display_name)").eq("meeting_id", id).order("created_at", { ascending: false }),
   ]);
   const me = toMe(userId, prof);
-  if (me.role === "rep") return <div className="shell"><div className="card">This dashboard is for sales heads.</div></div>;
+  if (me.role === "rep") return <NotForReps name={me.name} />;
   if (!m) notFound();                                   // not found or not visible under RLS: same answer
   const meeting = m as unknown as MeetingRow;
   const status = (isStatus(meeting.status) ? meeting.status : "logged") as MeetingStatus;
@@ -50,6 +52,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="shell">
+      <div className="top"><Nav /></div>
       <p><Link href="/meetings">← All meetings</Link></p>
       <div className="top">
         <div>

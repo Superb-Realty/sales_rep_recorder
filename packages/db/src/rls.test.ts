@@ -182,3 +182,16 @@ describe("playback log and coaching notes (M6)", () => {
     expect(await as(1, `select id from profiles where id = '${U(2)}'`)).toHaveLength(0);
   });
 });
+
+describe("rep login emails (0011)", () => {
+  it("heads see login_email of reps in their scope; reps never see another rep's", async () => {
+    await db.exec(`update profiles set login_email = 'rep1@example.com' where id = '${U(1)}'; update profiles set login_email = 'rep3@example.com' where id = '${U(3)}'`);
+    expect((await as(4, `select login_email from profiles where id = '${U(1)}'`))[0]?.login_email).toBe("rep1@example.com");
+    expect(await as(4, `select login_email from profiles where id = '${U(3)}'`)).toHaveLength(0);    // other team
+    expect(await as(2, `select login_email from profiles where id = '${U(1)}'`)).toHaveLength(0);    // another rep
+    expect((await as(1, `select login_email from profiles where id = '${U(1)}'`))[0]?.login_email).toBe("rep1@example.com"); // own
+  });
+  it("login emails are unique, ignoring case", async () => {
+    await expect(db.exec(`update profiles set login_email = 'REP1@example.com' where id = '${U(2)}'`)).rejects.toThrow();
+  });
+});

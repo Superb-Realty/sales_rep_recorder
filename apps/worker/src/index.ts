@@ -1,7 +1,10 @@
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
+import { createAdminHandler } from "./admin/server";
+import { createAdminPorts } from "./admin/ports-supabase";
 import { createTranscriptionAdapter } from "./adapters/transcription/factory";
 import { createLlm } from "./adapters/llm/factory";
 import { createBlob } from "./blob-supabase";
@@ -43,5 +46,6 @@ async function pollerLoop(): Promise<never> {
   }
 }
 
-createWebhookServer(deps, cfg.WEBHOOK_SECRET).listen(cfg.PORT, () => log("info", "worker started", { stage: "boot", port: cfg.PORT }));
+const admin = createAdminHandler(createAdminPorts(createClient(cfg.SUPABASE_URL, cfg.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }), pool), log);
+createWebhookServer(deps, cfg.WEBHOOK_SECRET, admin).listen(cfg.PORT, () => log("info", "worker started", { stage: "boot", port: cfg.PORT }));
 void consumerLoop(); void pollerLoop();
