@@ -1,4 +1,5 @@
-import type { TranscriptResult } from "../adapters/transcription";
+import { audioInputSchema } from "@sr/shared";
+import type { TranscriptOutput } from "../adapters/transcription";
 import type { Deps, MeetingState } from "../ports";
 
 const SIGNED_URL_TTL = 3600;
@@ -17,7 +18,8 @@ export async function transcribeJob(d: Deps, meetingId: string): Promise<void> {
   if (!m.normalized_path) throw new Error("recording has no normalized_path");
 
   const audioUrl = await d.blob.signedUrl(m.normalized_path, SIGNED_URL_TTL);
-  const { vendorJobId, result } = await d.transcription.submit({ meetingId, audioUrl, languages: d.languages });
+  const input = audioInputSchema.parse({ meetingId, audioUrl, languages: d.languages, durationSeconds: m.duration_seconds ?? undefined });
+  const { vendorJobId, result } = await d.transcription.submit(input);
   if (result) { await completeTranscript(d, m, result); return; }   // synchronous vendor: no job id to keep
   await d.repo.saveTranscriptionJob(meetingId, vendorJobId);
   await d.repo.event(meetingId, stage, "submitted");
@@ -25,11 +27,11 @@ export async function transcribeJob(d: Deps, meetingId: string): Promise<void> {
 }
 
 /** Stores the transcript, logs cost, moves transcribing -> transcribed and queues scoring. Idempotent. */
-async function completeTranscript(d: Deps, m: MeetingState, r: TranscriptResult): Promise<boolean> {
+async function completeTranscript(d: Deps, m: MeetingState, r: TranscriptOutput): Promise<boolean> {
   const stage = "transcribe";
   const hours = (m.duration_seconds ?? 0) / 3600;
   const cost = d.usdPerHour !== undefined ? Number((hours * d.usdPerHour).toFixed(4)) : null;
-  await d.repo.saveTranscript(m.id, m.team_id, { vendor: r.vendor, language_mix: r.languageMix, segments: r.segments, cost_usd: cost });
+  await d.repo.saveTranscript(m.id, m.team_id, { vendor: r.vendor, language_mix: r.languages, segments: r.segments, cost_usd: cost });
   if (!(await d.repo.transition(m.id, ["transcribing"], "transcribed"))) return false;
   await d.queue.send({ job: "score", meeting_id: m.id });
   await d.repo.event(m.id, stage, "ok");

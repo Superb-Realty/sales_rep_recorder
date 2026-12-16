@@ -1,26 +1,30 @@
-import { z } from "zod";
+import type { AudioInput, TranscriptOutput } from "@sr/shared";
 
-export const segmentSchema = z.object({ speaker: z.string(), start: z.number(), end: z.number(), text: z.string() });
-export type Segment = z.infer<typeof segmentSchema>;
-export interface TranscriptResult { vendor: string; languageMix: string | null; segments: Segment[] }
+export type { AudioInput, TranscriptOutput };
+/** @deprecated name kept for readability in jobs; it is the canonical shared schema. */
+export type TranscriptResult = TranscriptOutput;
 
 export type VendorState =
   | { state: "pending" }
   | { state: "failed"; reason: string }
-  | { state: "done"; result: TranscriptResult };
+  | { state: "done"; result: TranscriptOutput };
 
 export interface CallbackEvent { vendorJobId: string; state: "completed" | "failed" | "running"; reason?: string }
 
-/** Vendors are reached only through this interface (rule 8). Jobs never import a vendor file. */
+/**
+ * The only way the app talks to a speech vendor (rule 8). Same input and same output for every vendor,
+ * so switching providers is a config change. Every adapter must pass adapter-contract.ts.
+ */
 export interface TranscriptionAdapter {
   readonly vendor: string;
   /**
-   * Asynchronous vendors return only a job id (collected later via callback/fetchResult).
-   * Synchronous vendors return the finished transcript in `result`.
+   * Asynchronous vendors return only a job id (collected via fetchResult or a callback).
+   * Synchronous vendors also return the finished transcript in `result`.
+   * Must be safe to call again for the same meeting (no duplicate vendor jobs where the vendor allows it).
    */
-  submit(input: { meetingId: string; audioUrl: string; languages: string[] }): Promise<{ vendorJobId: string; result?: TranscriptResult }>;
-  /** Zod-validated webhook body. Throws on malformed input. */
+  submit(input: AudioInput): Promise<{ vendorJobId: string; result?: TranscriptOutput }>;
+  /** Zod-validated webhook body. Throws on malformed input or when the vendor has no callbacks. */
   parseCallback(body: unknown): CallbackEvent;
-  /** Polling fallback; also used after a callback to download the transcript. */
+  /** Polling; also used after a callback to download the transcript. */
   fetchResult(vendorJobId: string): Promise<VendorState>;
 }

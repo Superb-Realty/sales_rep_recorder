@@ -27,7 +27,7 @@ describe("webhook", () => {
   });
   it("completes the meeting on a valid callback and is idempotent", async () => {
     const { url, world } = await start();
-    world.w.vendor = { state: "done", result: { vendor: "fake", languageMix: null, segments: [] } };
+    world.w.vendor = { state: "done", result: { vendor: "fake", languages: [], segments: [] } };
     expect((await post(url, SECRET, { job_id: "vj1", job_state: "Completed" })).status).toBe(200);
     expect((await post(url, SECRET, { job_id: "vj1", job_state: "Completed" })).status).toBe(200);
     expect(world.w.m.status).toBe("transcribed");

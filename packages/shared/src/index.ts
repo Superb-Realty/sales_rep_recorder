@@ -72,3 +72,5 @@ export function validateDraft(d: MeetingDraft): string[] {
   if (!d.consent) errs.push("Consent must be confirmed before logging");
   return errs;
 }
+
+export * from "./transcription";

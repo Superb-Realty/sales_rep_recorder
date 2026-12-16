@@ -57,7 +57,7 @@ describe("transcribe", () => {
   });
   it("finalize stores the transcript once, logs cost, queues score once", async () => {
     const { w, deps } = ready(); await transcribeJob(deps, "m1");
-    w.vendor = { state: "done", result: { vendor: "fake", languageMix: "hi-IN", segments: [{ speaker: "0", start: 0, end: 2, text: "namaste" }] } };
+    w.vendor = { state: "done", result: { vendor: "fake", languages: ["hi-IN"], segments: [{ speaker: "S1", start: 0, end: 2, text: "namaste" }] } };
     expect(await finalizeTranscription(deps, "m1")).toBe("done");
     expect(await finalizeTranscription(deps, "m1")).toBe("skipped");
     expect(w.m.status).toBe("transcribed");
@@ -75,7 +75,7 @@ describe("transcribe", () => {
 describe("transcribe with a synchronous vendor", () => {
   const ready = () => {
     const x = makeWorld({ status: "normalized", normalized_path: "t1/m1/normalized.opus", original_path: null, duration_seconds: 3600 });
-    x.w.immediate = { vendor: "fake", languageMix: "hi", segments: [{ speaker: "0", start: 0, end: 1, text: "namaste" }] };
+    x.w.immediate = { vendor: "fake", languages: ["hi-IN"], segments: [{ speaker: "S1", start: 0, end: 1, text: "namaste" }] };
     return x;
   };
   it("completes in one step and queues scoring once", async () => {

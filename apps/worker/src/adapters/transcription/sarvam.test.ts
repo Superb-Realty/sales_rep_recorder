@@ -1,53 +1,47 @@
 import { describe, it, expect } from "vitest";
-import { createSarvamAdapter, sarvamOutputToSegments } from "./sarvam";
+import { createSarvamAdapter, sarvamOutputToTranscript } from "./sarvam";
+import { INPUT, runAdapterContract, type Scenario } from "./contract";
+import { fakeFetch, status } from "./fake-http";
 
-function fakeFetch(routes: Record<string, (init?: RequestInit) => unknown>) {
-  const calls: { url: string; init?: RequestInit }[] = [];
-  const fn = (async (url: string, init?: RequestInit) => {
-    calls.push({ url, init });
-    const key = Object.keys(routes).find((k) => `${init?.method ?? "GET"} ${url}`.includes(k));
-    if (!key) return new Response("no route " + url, { status: 500 });
-    const body = routes[key]!(init);
-    return body instanceof Response ? body : new Response(JSON.stringify(body), { status: 200 });
-  }) as unknown as typeof fetch;
-  return { fn, calls };
-}
-const mk = (f: typeof fetch) => createSarvamAdapter({ apiKey: "k", mode: "transcribe", language: "hi-IN", fetchFn: f });
+const outFile = { transcript: "x", language_code: "hi-IN", diarized_transcript: { entries: [
+  { transcript: "Mala 2 BHK pahije", start_time_seconds: 2.6, end_time_seconds: 5, speaker_id: "1" },
+  { transcript: "Namaste, aap kaise hain?", start_time_seconds: 0.1, end_time_seconds: 2.4, speaker_id: "0" },
+] } };
+const base = "https://api.sarvam.ai/speech-to-text/job/v1";
+const routes = (s: Scenario): [string, () => Response | object][] => [
+  [`POST ${base}/upload-files`, () => ({ upload_urls: { [`${INPUT.meetingId}.ogg`]: { file_url: "https://blob/put" } } })],
+  [`POST ${base}/j1/start`, () => ({})],
+  [`POST ${base}/download-files`, () => ({ download_urls: { "0.json": { file_url: "https://blob/out" } } })],
+  [`GET ${base}/j1/status`, () => s === "error" ? { job_state: "Failed", error_message: "bad audio", job_details: [] } : { job_state: "Completed", job_details: [{ state: "Success", outputs: [{ file_name: "0.json" }] }] }],
+  [`POST ${base}`, () => s === "error" ? status(401, "invalid key") : { job_id: "j1" }],
+  ["GET https://signed.example", () => new Response(new Uint8Array([1]))],
+  ["PUT https://blob/put", () => status(201)],
+  ["GET https://blob/out", () => s === "malformed" ? { diarized_transcript: { entries: [{ nope: 1 }] } } : outFile],
+];
+const build = (s: Scenario) => createSarvamAdapter({ apiKey: "k", mode: "transcribe", fetchFn: fakeFetch(routes(s)).fn });
 
-describe("sarvam adapter", () => {
-  it("submit: create -> upload-files -> PUT bytes -> start, with the API key header", async () => {
-    const { fn, calls } = fakeFetch({
-      "POST https://api.sarvam.ai/speech-to-text/job/v1/upload-files": () => ({ upload_urls: { "m1.ogg": { file_url: "https://blob/put" } } }),
-      "POST https://api.sarvam.ai/speech-to-text/job/v1/j1/start": () => ({}),
-      "POST https://api.sarvam.ai/speech-to-text/job/v1": () => ({ job_id: "j1" }),
-      "GET https://signed/audio": () => new Response(new Uint8Array([1, 2, 3])),
-      "PUT https://blob/put": () => new Response(null, { status: 201 }),
-    });
-    const r = await mk(fn).submit({ meetingId: "m1", audioUrl: "https://signed/audio", languages: ["hi-IN"] });
-    expect(r.vendorJobId).toBe("j1");
-    const create = calls.find((c) => c.url.endsWith("/job/v1"))!;
-    expect((create.init?.headers as Record<string, string>)["api-subscription-key"]).toBe("k");
-    expect(JSON.parse(create.init!.body as string).job_parameters).toMatchObject({ with_diarization: true, language_code: "hi-IN" });
-    expect(calls.map((c) => c.init?.method ?? "GET")).toEqual(["POST", "POST", "GET", "PUT", "POST"]);
+runAdapterContract("sarvam", build, { vendor: "sarvam" });
+
+describe("sarvam specifics", () => {
+  it("submit: create -> upload-files -> PUT -> start, with key header and canonical parameters", async () => {
+    const { fn, calls } = fakeFetch(routes("ok"));
+    await createSarvamAdapter({ apiKey: "k", mode: "transcribe", fetchFn: fn }).submit(INPUT);
+    expect(calls.map((c) => `${c.method} ${c.url.replace(base, "")}`)).toEqual(["POST ", "POST /upload-files", "GET https://signed.example/a.opus", "PUT https://blob/put", "POST /j1/start"]);
+    const create = calls[0]!;
+    expect((create.init!.headers as Record<string, string>)["api-subscription-key"]).toBe("k");
+    expect(JSON.parse(create.init!.body as string).job_parameters).toMatchObject({ with_diarization: true, num_speakers: 2, language_code: "hi-IN" });
   });
-  it("fetchResult: pending, failed and done", async () => {
-    const mkStatus = (state: string, extra: object = {}) => fakeFetch({ "/status": () => ({ job_state: state, job_details: [], ...extra }) });
-    expect((await mk(mkStatus("Running").fn).fetchResult("j")).state).toBe("pending");
-    expect(await mk(mkStatus("Failed", { error_message: "boom" }).fn).fetchResult("j")).toEqual({ state: "failed", reason: "boom" });
-    const { fn } = fakeFetch({
-      "/status": () => ({ job_state: "Completed", job_details: [{ state: "Success", outputs: [{ file_name: "0.json" }] }] }),
-      "/download-files": () => ({ download_urls: { "0.json": { file_url: "https://blob/out" } } }),
-      "https://blob/out": () => ({ transcript: "namaste", language_code: "hi-IN", diarized_transcript: { entries: [{ transcript: "namaste", start_time_seconds: 0.1, end_time_seconds: 1.5, speaker_id: "0" }] } }),
-    });
-    const r = await mk(fn).fetchResult("j");
-    expect(r).toEqual({ state: "done", result: { vendor: "sarvam", languageMix: "hi-IN", segments: [{ speaker: "0", start: 0.1, end: 1.5, text: "namaste" }] } });
+  it("uses codemix mode when several languages are requested", async () => {
+    const { fn, calls } = fakeFetch(routes("ok"));
+    await createSarvamAdapter({ apiKey: "k", mode: "transcribe", fetchFn: fn }).submit({ ...INPUT, languages: ["hi-IN", "en-IN"] });
+    expect(JSON.parse(calls[0]!.init!.body as string).job_parameters.mode).toBe("codemix");
   });
-  it("falls back to one segment when there is no diarization", () => {
-    expect(sarvamOutputToSegments({ transcript: "hello" }).segments).toEqual([{ speaker: "0", start: 0, end: 0, text: "hello" }]);
+  it("falls back to one segment without diarization", () => {
+    expect(sarvamOutputToTranscript({ transcript: "hello" }, ["hi-IN"]).segments).toEqual([{ speaker: "S1", start: 0, end: 0, text: "hello" }]);
   });
   it("parseCallback validates the body", () => {
-    const a = mk(fakeFetch({}).fn);
-    expect(a.parseCallback({ job_id: "j", job_state: "Completed" })).toEqual({ vendorJobId: "j", state: "completed", reason: undefined });
+    const a = createSarvamAdapter({ apiKey: "k", mode: "transcribe", fetchFn: fakeFetch([]).fn });
+    expect(a.parseCallback({ job_id: "j", job_state: "Completed" }).state).toBe("completed");
     expect(a.parseCallback({ job_id: "j", job_state: "Running" }).state).toBe("running");
     expect(() => a.parseCallback({ nope: 1 })).toThrow();
   });

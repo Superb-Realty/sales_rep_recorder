@@ -1,5 +1,5 @@
 import type { MeetingStatus } from "@sr/shared";
-import type { TranscriptionAdapter, TranscriptResult, VendorState } from "./adapters/transcription";
+import type { TranscriptionAdapter, TranscriptOutput, VendorState } from "./adapters/transcription";
 import type { Deps, JobMessage, MeetingState, TranscriptRow } from "./ports";
 
 export function makeWorld(initial: Partial<MeetingState> = {}) {
@@ -10,7 +10,7 @@ export function makeWorld(initial: Partial<MeetingState> = {}) {
     failReason: null as string | null,
     normalizeCalls: 0, submitCalls: 0,
     failMedia: 0, failSend: 0, vendor: { state: "pending" } as VendorState,
-    immediate: null as TranscriptResult | null,
+    immediate: null as TranscriptOutput | null,
   };
   const transcription: TranscriptionAdapter = {
     vendor: "fake",
@@ -23,7 +23,7 @@ export function makeWorld(initial: Partial<MeetingState> = {}) {
     async fetchResult() { return w.vendor; },
   };
   const deps: Deps = {
-    tmpDir: "/tmp", languages: ["hi"], log: () => undefined, transcription, usdPerHour: 1.5,
+    tmpDir: "/tmp", languages: ["hi-IN"], log: () => undefined, transcription, usdPerHour: 1.5,
     repo: {
       get: async () => ({ ...w.m }),
       transition: async (_id, from, to) => { if (!from.includes(w.m.status)) return false; w.m.status = to; return true; },
