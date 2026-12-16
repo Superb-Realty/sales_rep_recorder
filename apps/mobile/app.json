@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Sales Recorder",
+    "slug": "sales-recorder",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "android": { "package": "com.superbrealty.salesrecorder", "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"] },
+    "plugins": ["expo-secure-store", "expo-dev-client", ["expo-location", { "locationWhenInUsePermission": "Used to record where a client meeting happens." }]]
+  }
+}

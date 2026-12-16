@@ -32,3 +32,43 @@ export const newMeetingInput = z.object({
   client_form: z.record(z.string(), z.unknown()).default({}),
 });
 export type NewMeetingInput = z.infer<typeof newMeetingInput>;
+
+/** Indian mobile numbers normalised to +91XXXXXXXXXX. Returns null if invalid. */
+export function normalizePhone(raw: string): string | null {
+  let d = raw.replace(/[^\d]/g, "");
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? `+91${d}` : null;
+}
+
+export const FLAT_CONFIGS = ["1BHK", "2BHK", "3BHK", "4BHK+", "other"] as const;
+export const postMeetingForm = z.object({
+  interest: z.enum(["hot", "warm", "cold"]),
+  config: z.enum(FLAT_CONFIGS).optional(),
+  budget_lakhs: z.number().positive().max(100000).optional(),
+  timeline: z.enum(["immediate", "1-3m", "3-6m", "later"]).optional(),
+  next_step: z.string().max(500).optional(),
+  notes: z.string().max(2000).optional(),
+});
+export type PostMeetingForm = z.infer<typeof postMeetingForm>;
+
+export interface MeetingDraft {
+  clientId: string | null;
+  newClient: { name: string; phone: string; lead_source?: string } | null;
+  projectId: string | null;
+  type: MeetingType | null;
+  consent: boolean;
+}
+
+export function validateDraft(d: MeetingDraft): string[] {
+  const errs: string[] = [];
+  if (!d.clientId && !d.newClient) errs.push("Select or create a client");
+  if (d.newClient) {
+    if (d.newClient.name.trim().length < 2) errs.push("Client name is required");
+    if (!normalizePhone(d.newClient.phone)) errs.push("Enter a valid 10-digit mobile number");
+  }
+  if (!d.projectId) errs.push("Select a project");
+  if (!d.type) errs.push("Select a meeting type");
+  if (!d.consent) errs.push("Consent must be confirmed before logging");
+  return errs;
+}
