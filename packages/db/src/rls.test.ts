@@ -146,3 +146,39 @@ describe("audio upload (M3)", () => {
     expect(await as(3, "select id from storage.objects")).toHaveLength(0); // rep of T2
   });
 });
+
+describe("playback log and coaching notes (M6)", () => {
+  const log = (n: number, meeting: string, uid = n) =>
+    as(n, `insert into playback_events (meeting_id, user_id, at_seconds) values ('${meeting}','${U(uid)}',12) returning team_id`);
+
+  it("a sales head can log playback on their team's meeting; team_id is derived from the meeting", async () => {
+    expect((await log(4, M1))[0]?.team_id).toBe(T1);
+  });
+  it("cannot log playback on another team's meeting", async () => {
+    await expect(log(4, M3)).rejects.toThrow();
+  });
+  it("cannot log playback as someone else", async () => {
+    await expect(log(4, M1, 6)).rejects.toThrow();
+  });
+  it("reps cannot log playback, even on their own meeting", async () => {
+    await expect(log(1, M1)).rejects.toThrow();
+  });
+  it("playback rows are readable by their author and admin only", async () => {
+    expect(await as(4, "select id from playback_events")).toHaveLength(1);
+    expect(await as(6, "select id from playback_events")).toHaveLength(1);
+    expect(await as(5, "select id from playback_events")).toHaveLength(0);
+    expect(await as(1, "select id from playback_events")).toHaveLength(0);
+  });
+  it("heads add coaching notes on visible meetings; reps cannot; other teams cannot", async () => {
+    const add = (n: number, m: string) => as(n, `insert into coaching_notes (meeting_id, author_id, body) values ('${m}','${U(n)}','good') returning id`);
+    expect(await add(4, M1)).toHaveLength(1);
+    await expect(add(1, M1)).rejects.toThrow();
+    await expect(add(4, M3)).rejects.toThrow();
+  });
+  it("a head sees the rep's display_name, and a rep still cannot read other reps' rows", async () => {
+    await db.exec(`update profiles set display_name = 'Asha' where id = '${U(1)}'`);
+    const rows = await as(4, "select display_name from profiles where id = '" + U(1) + "'");
+    expect(rows[0]?.display_name).toBe("Asha");
+    expect(await as(1, `select id from profiles where id = '${U(2)}'`)).toHaveLength(0);
+  });
+});
