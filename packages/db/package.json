@@ -7,11 +7,15 @@
   "scripts": {
     "lint": "eslint src",
     "typecheck": "tsc -p .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "migrate": "node --env-file=../../.env scripts/migrate.mjs",
+    "verify:remote": "node --env-file=../../.env scripts/verify-remote.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "@sr/shared": "workspace:*",
-    "@types/node": "^26.6.12"
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1"
   }
 }
