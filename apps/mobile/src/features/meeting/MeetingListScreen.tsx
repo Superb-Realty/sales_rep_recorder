@@ -36,7 +36,11 @@ export function MeetingListScreen({ onNew, onForm, onAttach, onSignOut, refreshK
       {active.length > 0 && (
         <Card style={{ backgroundColor: c.infoSoft }}>
           <Text style={{ color: c.info, fontWeight: "600" }}>Uploading {active.length} file{active.length > 1 ? "s" : ""}…</Text>
+          {active.map((q) => (
+            <Muted key={q.id}>{q.fileName}: {q.state}{q.attempts > 0 ? ` (attempt ${q.attempts})` : ""}{q.error ? ` — ${q.error}` : ""}</Muted>
+          ))}
           <Muted>Wi-Fi only unless you allowed mobile data. Keep the app open.</Muted>
+          <Button title="Upload now" small variant="secondary" onPress={() => void loadQueue().then((q) => saveQueue(q.map((x) => ({ ...x, nextAttemptAt: 0 })))).then(() => runner.tick())} />
         </Card>
       )}
       {failed.length > 0 && (
