@@ -5,13 +5,15 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import { LoginScreen } from "./features/auth/LoginScreen";
 import { MeetingListScreen } from "./features/meeting/MeetingListScreen";
+import { ClientScreen } from "./features/meeting/ClientScreen";
+import type { ClientRow } from "./features/meeting/api";
 import { NewMeetingScreen } from "./features/meeting/NewMeetingScreen";
 import { AttachAudioScreen, type PickedFile } from "./features/upload/AttachAudioScreen";
 import { runner } from "./features/upload/deps";
 import { useSharedAudio } from "./features/upload/shareIntent";
 import { PostMeetingScreen } from "./features/meeting/PostMeetingScreen";
 
-type Screen = { name: "list" } | { name: "new" } | { name: "form"; id: string } | { name: "attach"; id: string | null; file: PickedFile | null };
+type Screen = { name: "list" } | { name: "new"; client?: ClientRow } | { name: "client"; client: ClientRow } | { name: "form"; id: string } | { name: "attach"; id: string | null; file: PickedFile | null };
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -40,9 +42,10 @@ export default function App() {
   const home = () => { setRefresh((r) => r + 1); setScreen({ name: "list" }); };
   return (
     <SafeAreaProvider>
-      {screen.name === "list" && <MeetingListScreen refreshKey={refresh} onSignOut={() => void supabase.auth.signOut()} onNew={() => setScreen({ name: "new" })} onForm={(id) => setScreen({ name: "form", id })} onAttach={(id) => setScreen({ name: "attach", id, file: null })} />}
+      {screen.name === "list" && <MeetingListScreen refreshKey={refresh} onSignOut={() => void supabase.auth.signOut()} onNew={() => setScreen({ name: "new" })} onClient={(client) => setScreen({ name: "client", client })} onForm={(id) => setScreen({ name: "form", id })} onAttach={(id) => setScreen({ name: "attach", id, file: null })} />}
       {screen.name === "attach" && <AttachAudioScreen initialFile={screen.file} meetingId={screen.id} onDone={home} />}
-      {screen.name === "new" && <NewMeetingScreen onCancel={home} onLogged={(id) => setScreen({ name: "form", id })} />}
+      {screen.name === "client" && <ClientScreen client={screen.client} onBack={home} onLog={() => setScreen({ name: "new", client: screen.client })} onForm={(id) => setScreen({ name: "form", id })} onAttach={(id) => setScreen({ name: "attach", id, file: null })} />}
+      {screen.name === "new" && <NewMeetingScreen presetClient={screen.client} onCancel={screen.client ? () => setScreen({ name: "client", client: screen.client! }) : home} onLogged={(id) => setScreen({ name: "form", id })} />}
       {screen.name === "form" && <PostMeetingScreen meetingId={screen.id} onDone={home} />}
     </SafeAreaProvider>
   );

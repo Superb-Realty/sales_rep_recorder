@@ -24,10 +24,14 @@ export async function listClients(): Promise<ClientRow[]> {
 export async function listProjects(): Promise<ProjectRow[]> {
   return z.array(projectRow).parse(must(await supabase.from("projects").select("id,name").order("name")));
 }
+const MEETING_SELECT = "id,team_id,status,type,started_at,ended_at,start_place,client_form,clients(name),projects(name)";
 export async function listMyMeetings(): Promise<MeetingListRow[]> {
-  const r = await supabase.from("meetings")
-    .select("id,team_id,status,type,started_at,ended_at,start_place,client_form,clients(name),projects(name)")
-    .order("started_at", { ascending: false }).limit(50);
+  const r = await supabase.from("meetings").select(MEETING_SELECT).order("started_at", { ascending: false }).limit(50);
+  return z.array(meetingRow).parse(must(r));
+}
+/** The signed-in rep's meetings with one client (RLS keeps this to the rep's own meetings). */
+export async function listClientMeetings(clientId: string): Promise<MeetingListRow[]> {
+  const r = await supabase.from("meetings").select(MEETING_SELECT).eq("client_id", clientId).order("started_at", { ascending: false }).limit(100);
   return z.array(meetingRow).parse(must(r));
 }
 

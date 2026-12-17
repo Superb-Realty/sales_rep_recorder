@@ -39,3 +39,6 @@ next-env.d.ts
 *.tmp.mjs
 .next-*
 .next-live
+
+# test-phase logins (never commit)
+test-credentials.local.txt

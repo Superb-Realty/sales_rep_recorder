@@ -9,10 +9,10 @@ import { listClients, listProjects, logMeeting, type ClientRow, type ProjectRow 
 
 const TYPE_LABEL: Record<string, string> = { site_visit: "Site visit", sample_flat: "Sample flat", office: "Office" };
 
-export function NewMeetingScreen({ onLogged, onCancel }: { onLogged: (id: string) => void; onCancel: () => void }) {
+export function NewMeetingScreen({ onLogged, onCancel, presetClient }: { onLogged: (id: string) => void; onCancel: () => void; presetClient?: ClientRow }) {
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [projects, setProjects] = useState<ProjectRow[]>([]);
-  const [draft, setDraft] = useState<MeetingDraft>({ clientId: null, newClient: null, projectId: null, type: null, consent: false });
+  const [draft, setDraft] = useState<MeetingDraft>({ clientId: presetClient?.id ?? null, newClient: null, projectId: null, type: null, consent: false });
   const [creating, setCreating] = useState(false);
   const [q, setQ] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -57,7 +57,12 @@ export function NewMeetingScreen({ onLogged, onCancel }: { onLogged: (id: string
     <Screen title="Log meeting" subtitle="Record who you are meeting" onBack={onCancel}>
       <SectionTitle>Client</SectionTitle>
       <Card>
-        {creating ? (
+        {presetClient ? (
+          <>
+            <Text style={{ fontWeight: "700", color: c.text, fontSize: 16 }}>{presetClient.name}</Text>
+            <Muted>{presetClient.phone}</Muted>
+          </>
+        ) : creating ? (
           <>
             <Field label="Client name" placeholder="e.g. Asha Patil" onChangeText={(name) => setDraft((d) => ({ ...d, clientId: null, newClient: { name, phone: d.newClient?.phone ?? "" } }))} />
             <Field label="Mobile number" placeholder="98200 12345" keyboardType="phone-pad" onChangeText={(phone) => setDraft((d) => ({ ...d, clientId: null, newClient: { name: d.newClient?.name ?? "", phone } }))} />

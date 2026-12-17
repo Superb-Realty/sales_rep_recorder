@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { Text, View } from "react-native";
-import { isMissingAudio, meetingStatus } from "@sr/shared";
-import { Badge, BrandMark, Button, Card, ErrorText, Muted, Row, Screen } from "../../ui/kit";
-import { c, statusColors } from "../../ui/theme";
+import { Pressable, Text, View } from "react-native";
+import { BrandMark, Button, Card, ErrorText, Field, Muted, Screen } from "../../ui/kit";
+import { c } from "../../ui/theme";
 import { loadQueue, runner, saveQueue } from "../upload/deps";
 import { retryFailed, type UploadItem } from "../upload/queue";
-import { listMyMeetings, type MeetingListRow } from "./api";
+import { listClients, listMyMeetings, type ClientRow, type MeetingListRow } from "./api";
+import { MeetingCard } from "./MeetingCard";
 
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-
-export function MeetingListScreen({ onNew, onForm, onAttach, onSignOut, refreshKey }: { onNew: () => void; onForm: (id: string) => void; onAttach: (id: string) => void; onSignOut: () => void; refreshKey: number }) {
+export function MeetingListScreen({ onNew, onClient, onForm, onAttach, onSignOut, refreshKey }: { onNew: () => void; onClient: (c: ClientRow) => void; onForm: (id: string) => void; onAttach: (id: string) => void; onSignOut: () => void; refreshKey: number }) {
   const [rows, setRows] = useState<MeetingListRow[] | null>(null);
   const [queue, setQueue] = useState<UploadItem[]>([]);
+  const [clients, setClients] = useState<ClientRow[]>([]);
+  const [q, setQ] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -21,6 +21,10 @@ export function MeetingListScreen({ onNew, onForm, onAttach, onSignOut, refreshK
     setRefreshing(false);
   }, []);
   useEffect(() => { void load(); }, [load, refreshKey]);
+  useEffect(() => { void listClients().then(setClients).catch(() => undefined); }, [refreshKey]);
+  const term = q.trim().toLowerCase();
+  const searching = term.length > 0;
+  const results = clients.filter((x) => (x.name + " " + x.phone).toLowerCase().includes(term)).slice(0, 20);
   useEffect(() => {
     const t = setInterval(() => void loadQueue().then(setQueue), 3000);
     void loadQueue().then(setQueue);
@@ -32,6 +36,7 @@ export function MeetingListScreen({ onNew, onForm, onAttach, onSignOut, refreshK
 
   return (
     <Screen title="Meetings" subtitle="Your logged client meetings" right={<Button title="Sign out" variant="onDark" small onPress={onSignOut} />}>
+      <Field label="Search client" placeholder="Client name or phone" value={q} onChangeText={setQ} autoCorrect={false} />
       <Button title="＋  Log new meeting" variant="gold" onPress={onNew} />
       {active.length > 0 && (
         <Card style={{ backgroundColor: c.infoSoft }}>
@@ -51,35 +56,31 @@ export function MeetingListScreen({ onNew, onForm, onAttach, onSignOut, refreshK
         </Card>
       )}
       <ErrorText>{err}</ErrorText>
-      {rows === null && !err && <Muted>Loading…</Muted>}
-      {rows?.length === 0 && (
+      {!searching && rows === null && !err && <Muted>Loading…</Muted>}
+      {!searching && rows?.length === 0 && (
         <Card style={{ alignItems: "center", paddingVertical: 32 }}>
           <BrandMark size={52} />
           <Text style={{ fontWeight: "600", color: c.text }}>No meetings yet</Text>
           <Muted>Tap “Log new meeting” after you meet a client.</Muted>
         </Card>
       )}
-      {rows?.map((m) => {
-        const status = meetingStatus.parse(m.status);
-        const missing = isMissingAudio({ status, started_at: new Date(m.started_at) });
-        const sc = statusColors[status] ?? statusColors.logged!;
-        return (
-          <Card key={m.id}>
-            <Row style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
-              <Text style={{ fontSize: 17, fontWeight: "700", color: c.text, flex: 1 }} numberOfLines={1}>{m.clients?.name ?? "Client"}</Text>
-              <Badge label={missing ? "Audio missing" : sc.label} bg={missing ? c.dangerSoft : sc.bg} fg={missing ? c.danger : sc.fg} />
-            </Row>
-            <Muted>{m.projects?.name} · {m.type.replace("_", " ")} · {fmt(m.started_at)}</Muted>
-            {m.start_place ? <Muted>📍 {m.start_place}</Muted> : null}
-            {(status === "logged" || !m.ended_at) && (
-              <Row style={{ marginTop: 6 }}>
-                {status === "logged" && <Button title="Attach audio" small onPress={() => onAttach(m.id)} />}
-                {!m.ended_at && <Button title="Post-meeting form" small variant="secondary" onPress={() => onForm(m.id)} />}
-              </Row>
-            )}
-          </Card>
-        );
-      })}
+      {searching ? (
+        <>
+          {results.map((x) => (
+            <Pressable key={x.id} onPress={() => onClient(x)}>
+              <Card>
+                <Text style={{ fontSize: 17, fontWeight: "700", color: c.text }}>{x.name}</Text>
+                <Muted>{x.phone} · tap to see meetings</Muted>
+              </Card>
+            </Pressable>
+          ))}
+          {results.length === 0 && <Muted>No client matches “{q.trim()}”. Use “Log new meeting” to add a new client.</Muted>}
+        </>
+      ) : (
+        <>
+          {rows?.map((m) => <MeetingCard key={m.id} m={m} onForm={onForm} onAttach={onAttach} />)}
+        </>
+      )}
       <View style={{ height: 1 }} />
       <Button title="Refresh" variant="ghost" onPress={() => void load()} busy={refreshing} />
     </Screen>
