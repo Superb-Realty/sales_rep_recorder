@@ -18,7 +18,7 @@ export function Credentials({ email, password, name }: { email: string; password
   );
 }
 
-export function AddRepForm() {
+export function AddRepForm({ projects }: { projects: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(createRep, undefined);
   return (
     <Card title="Add a rep" className="add-rep">
@@ -27,7 +27,13 @@ export function AddRepForm() {
         <label>Login email<input name="email" type="email" required placeholder="asha@company.com" /></label>
         <label>Password <span className="muted small">(blank = auto-generate)</span><input name="password" type="text" minLength={8} maxLength={72} autoComplete="off" /></label>
         <button disabled={pending}><Icon name="plus" size={16} />{pending ? "Creating…" : "Create login"}</button>
+        <fieldset className="projpick">
+          <legend>Projects this rep can log meetings for</legend>
+          {projects.length === 0 ? <span className="muted small">No projects yet. Add one on the Projects page first.</span> :
+            projects.map((p) => <label key={p.id} className="check"><input type="checkbox" name="project" value={p.id} defaultChecked />{p.name}</label>)}
+        </fieldset>
       </form>
+      {state?.warning && <p className="error" role="alert" style={{ marginBottom: 0 }}>{state.warning}</p>}
       {state?.error && <p className="error" role="alert" style={{ marginBottom: 0 }}>{state.error}</p>}
       {state?.created && <div style={{ marginTop: 14 }}><Credentials {...state.created} /></div>}
     </Card>

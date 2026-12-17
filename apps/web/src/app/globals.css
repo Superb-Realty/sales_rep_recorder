@@ -177,3 +177,11 @@ button { background:var(--accent); } button:hover { background:#382458; } button
 
 .loc { display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-weight:600; max-width:100%; } .loc { align-items:flex-start; } .loc svg { margin-top:3px; flex:none; } .loc span { white-space:normal; }
 td .loc { max-width:260px; }
+
+/* project assignment */
+form.inline.two-col { grid-template-columns:minmax(0,1fr) auto; }
+fieldset.projpick { grid-column:1 / -1; border:1px solid var(--line); border-radius:12px; padding:10px 14px 12px; margin:0; display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; }
+fieldset.projpick legend { padding:0 6px; font-size:13px; font-weight:600; color:var(--muted); }
+.projpick.plain { display:flex; flex-wrap:wrap; gap:10px 22px; }
+label.check { display:inline-flex; flex-direction:row; align-items:center; gap:8px; font-weight:500; color:var(--ink); }
+label.check input { width:18px; height:18px; margin:0; accent-color:var(--accent); }

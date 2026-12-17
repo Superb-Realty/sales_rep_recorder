@@ -4,11 +4,12 @@ import { z } from "zod";
 import { Icon } from "@/components/icons";
 import { NotForReps, Shell } from "@/components/Shell";
 import { Alert, Avatar, Badge, BarRow, Card, Empty, Kpi, LocationLink, Segmented } from "@/components/ui";
-import { fetchFacts, fetchReps } from "@/lib/data";
+import { fetchAssignments, fetchFacts, fetchProjects, fetchReps } from "@/lib/data";
 import { areaAverages, formPairs, parseRange, RANGE_LABEL, RANGES, rangeStart, recordingState, summarize, trend, type Fact } from "@/lib/reports";
 import { profileQuery, requireUser, toMe } from "@/lib/session";
 import { formatIst, scoreTone, statusInfo } from "@/lib/view";
 import { RepActions } from "./RepActions";
+import { RepProjects } from "./RepProjects";
 
 const TYPE: Record<string, string> = { site_visit: "Site visit", sample_flat: "Sample flat", office: "Office" };
 
@@ -17,8 +18,8 @@ export default async function RepReport({ params, searchParams }: { params: Prom
   if (!z.guid().safeParse(id).success) notFound();
   const range = parseRange((await searchParams).range);
   const { db, userId } = await requireUser();
-  const [{ data: prof }, reps, { facts, truncated, error }] = await Promise.all([
-    profileQuery(db, userId), fetchReps(db, id), fetchFacts(db, { since: rangeStart(range), repId: id }),
+  const [{ data: prof }, reps, { facts, truncated, error }, projects, assignments] = await Promise.all([
+    profileQuery(db, userId), fetchReps(db, id), fetchFacts(db, { since: rangeStart(range), repId: id }), fetchProjects(db), fetchAssignments(db, id),
   ]);
   const me = toMe(userId, prof);
   if (me.role === "rep") return <NotForReps name={me.name} />;
@@ -69,6 +70,7 @@ export default async function RepReport({ params, searchParams }: { params: Prom
         </div>
         <div className="stack">
           {canManage && <RepActions repId={id} name={rep.name} email={rep.email} active={rep.active} />}
+          {canManage && <RepProjects repId={id} projects={projects} assigned={assignments.get(id) ?? []} />}
         </div>
       </div>
     </Shell>

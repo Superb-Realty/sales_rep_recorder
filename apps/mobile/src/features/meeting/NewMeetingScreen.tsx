@@ -68,6 +68,7 @@ export function NewMeetingScreen({ onLogged, onCancel, presetClient }: { onLogge
       </Card>
 
       <SectionTitle>Project</SectionTitle>
+      {projects.length === 0 && <Muted>No project is assigned to you yet. Ask your sales head to assign one.</Muted>}
       <Row>{projects.map((p) => <Chip key={p.id} label={p.name} on={draft.projectId === p.id} onPress={() => setDraft((d) => ({ ...d, projectId: p.id }))} />)}</Row>
 
       <SectionTitle>Meeting type</SectionTitle>

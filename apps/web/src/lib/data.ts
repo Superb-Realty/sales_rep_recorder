@@ -27,3 +27,18 @@ export async function fetchReps(db: Db, repId?: string): Promise<RepInfo[]> {
   const { data } = await q;
   return (data ?? []).map((p) => ({ id: p.id as string, name: (p.display_name as string | null) ?? "Unnamed rep", email: (p.login_email as string | null) ?? null, active: Boolean(p.active) }));
 }
+
+export interface ProjectInfo { id: string; name: string }
+export async function fetchProjects(db: Db): Promise<ProjectInfo[]> {
+  const { data } = await db.from("projects").select("id,name").order("name");
+  return (data ?? []).map((p) => ({ id: p.id as string, name: p.name as string }));
+}
+/** rep id -> project ids, for the reps this head can see. */
+export async function fetchAssignments(db: Db, repId?: string): Promise<Map<string, string[]>> {
+  let q = db.from("rep_projects").select("rep_id,project_id");
+  if (repId) q = q.eq("rep_id", repId);
+  const { data } = await q;
+  const m = new Map<string, string[]>();
+  for (const r of data ?? []) { const k = r.rep_id as string; m.set(k, [...(m.get(k) ?? []), r.project_id as string]); }
+  return m;
+}

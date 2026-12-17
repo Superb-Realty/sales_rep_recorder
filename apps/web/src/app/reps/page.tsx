@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { NotForReps, Shell } from "@/components/Shell";
 import { Alert, Avatar, Badge, Card, Empty, Segmented } from "@/components/ui";
-import { fetchFacts, fetchReps } from "@/lib/data";
+import { fetchFacts, fetchProjects, fetchReps } from "@/lib/data";
 import { byRep, parseRange, RANGE_LABEL, RANGES, rangeStart } from "@/lib/reports";
 import { profileQuery, requireUser, toMe } from "@/lib/session";
 import { formatIst, scoreTone } from "@/lib/view";
@@ -10,8 +10,8 @@ import { AddRepForm } from "./AddRepForm";
 export default async function RepsPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const range = parseRange((await searchParams).range);
   const { db, userId } = await requireUser();
-  const [{ data: prof }, reps, { facts, truncated, error }] = await Promise.all([
-    profileQuery(db, userId), fetchReps(db), fetchFacts(db, { since: rangeStart(range) }),
+  const [{ data: prof }, reps, { facts, truncated, error }, projects] = await Promise.all([
+    profileQuery(db, userId), fetchReps(db), fetchFacts(db, { since: rangeStart(range) }), fetchProjects(db),
   ]);
   const me = toMe(userId, prof);
   if (me.role === "rep") return <NotForReps name={me.name} />;
@@ -21,7 +21,7 @@ export default async function RepsPage({ searchParams }: { searchParams: Promise
   return (
     <Shell name={me.name} role={me.role} title="Reps" subtitle={`${reps.length} rep${reps.length === 1 ? "" : "s"} · ${RANGE_LABEL[range]}`}
       actions={<Segmented current={range} items={RANGES.map((r) => ({ key: r, label: RANGE_LABEL[r], href: `/reps?range=${r}` }))} />}>
-      {canManage && <div style={{ marginBottom: 18 }}><AddRepForm /></div>}
+      {canManage && <div style={{ marginBottom: 18 }}><AddRepForm projects={projects} /></div>}
       {error && <Alert>Could not load meetings: {error}</Alert>}
       {truncated && <Alert tone="neutral">Showing the most recent 5,000 meetings only. Pick a shorter range for exact numbers.</Alert>}
       <Card flush>

@@ -21,8 +21,11 @@ function must<T>(r: { data: T | null; error: { message: string } | null }): T {
 export async function listClients(): Promise<ClientRow[]> {
   return z.array(clientRow).parse(must(await supabase.from("clients").select("id,name,phone").order("name")));
 }
+/** Only the projects the sales head assigned to this rep. */
 export async function listProjects(): Promise<ProjectRow[]> {
-  return z.array(projectRow).parse(must(await supabase.from("projects").select("id,name").order("name")));
+  const r = must(await supabase.from("rep_projects").select("projects(id,name)"));
+  const rows = z.array(z.object({ projects: projectRow.nullable() })).parse(r);
+  return rows.flatMap((x) => (x.projects ? [x.projects] : [])).sort((p, q) => p.name.localeCompare(q.name));
 }
 const MEETING_SELECT = "id,team_id,status,type,started_at,ended_at,start_place,client_form,clients(id,name,phone),projects(name)";
 export async function listMyMeetings(): Promise<MeetingListRow[]> {
