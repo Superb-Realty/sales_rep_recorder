@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/.next*
+.turbo
+.env
+**/.env
+**/.env.local
+test-credentials.local.txt
+apps/mobile/assets
+apps/web/public
+superb_logo
+evals
+docs
