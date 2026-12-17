@@ -73,6 +73,8 @@ export async function logMeeting(draft: MeetingDraft, gps: { lat: number; lng: n
 export async function savePostMeetingForm(meetingId: string, form: PostMeetingForm): Promise<void> {
   const parsed = postMeetingForm.parse(form);
   const r = await supabase.from("meetings")
-    .update({ client_form: parsed, ended_at: new Date().toISOString() }).eq("id", meetingId);
+    .update({ client_form: parsed, ended_at: new Date().toISOString() }).eq("id", meetingId).select("id");
   if (r.error) throw new Error(r.error.message);
+  // RLS lets a rep edit a meeting only while it is still "logged"; otherwise the update silently matches 0 rows.
+  if (!r.data || r.data.length === 0) throw new Error("This form can no longer be saved because the meeting has moved past the logged stage.");
 }
