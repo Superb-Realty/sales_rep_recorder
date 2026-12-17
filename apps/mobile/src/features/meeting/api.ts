@@ -6,7 +6,7 @@ const clientRow = z.object({ id: z.string(), name: z.string(), phone: z.string()
 const projectRow = z.object({ id: z.string(), name: z.string() });
 const meetingRow = z.object({
   id: z.string(), team_id: z.string(), status: z.string(), type: z.string(), started_at: z.string(),
-  ended_at: z.string().nullable(), client_form: z.record(z.string(), z.unknown()),
+  ended_at: z.string().nullable(), start_place: z.string().nullable(), client_form: z.record(z.string(), z.unknown()),
   clients: z.object({ name: z.string() }).nullable(), projects: z.object({ name: z.string() }).nullable(),
 });
 export type ClientRow = z.infer<typeof clientRow>;
@@ -26,7 +26,7 @@ export async function listProjects(): Promise<ProjectRow[]> {
 }
 export async function listMyMeetings(): Promise<MeetingListRow[]> {
   const r = await supabase.from("meetings")
-    .select("id,team_id,status,type,started_at,ended_at,client_form,clients(name),projects(name)")
+    .select("id,team_id,status,type,started_at,ended_at,start_place,client_form,clients(name),projects(name)")
     .order("started_at", { ascending: false }).limit(50);
   return z.array(meetingRow).parse(must(r));
 }
@@ -40,7 +40,7 @@ async function myContext(): Promise<{ userId: string; teamId: string; orgId: str
 }
 
 /** Creates (or reuses by phone) a client, then the meeting with consent_at. Status stays `logged`. */
-export async function logMeeting(draft: MeetingDraft, gps: { lat: number; lng: number } | null): Promise<string> {
+export async function logMeeting(draft: MeetingDraft, gps: { lat: number; lng: number; place: string | null } | null): Promise<string> {
   const errs = validateDraft(draft);
   if (errs.length) throw new Error(errs.join("; "));
   const ctx = await myContext();
@@ -61,7 +61,7 @@ export async function logMeeting(draft: MeetingDraft, gps: { lat: number; lng: n
   const m = must(await supabase.from("meetings").insert({
     team_id: ctx.teamId, rep_id: ctx.userId, client_id: clientId, project_id: draft.projectId,
     type: draft.type, consent_at: new Date().toISOString(),
-    start_lat: gps?.lat ?? null, start_lng: gps?.lng ?? null,
+    start_lat: gps?.lat ?? null, start_lng: gps?.lng ?? null, start_place: gps?.place ?? null,
   }).select("id").single());
   return z.object({ id: z.string() }).parse(m).id;
 }

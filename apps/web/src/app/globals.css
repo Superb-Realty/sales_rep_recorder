@@ -174,3 +174,6 @@ button { background:var(--accent); } button:hover { background:#382458; } button
 @media (max-width:900px) { .brand img.lockup { max-width:130px; } .brand .sub { display:none; } .main { padding:20px 16px 48px; } }
 
 .typechip { white-space:nowrap; }
+
+.loc { display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-weight:600; max-width:100%; } .loc span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .loc em { font-style:normal; font-weight:500; color:var(--muted); font-size:13px; margin-left:4px; }
+td .loc { max-width:220px; }

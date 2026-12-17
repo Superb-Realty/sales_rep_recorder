@@ -29,6 +29,7 @@ export const newMeetingInput = z.object({
   consent_at: z.string().datetime(),
   start_lat: z.number().min(-90).max(90).nullable().optional(),
   start_lng: z.number().min(-180).max(180).nullable().optional(),
+  start_place: z.string().trim().max(200).nullable().optional(),
   client_form: z.record(z.string(), z.unknown()).default({}),
 });
 export type NewMeetingInput = z.infer<typeof newMeetingInput>;

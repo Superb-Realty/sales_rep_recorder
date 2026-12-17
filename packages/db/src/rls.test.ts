@@ -195,3 +195,13 @@ describe("rep login emails (0011)", () => {
     await expect(db.exec(`update profiles set login_email = 'REP1@example.com' where id = '${U(2)}'`)).rejects.toThrow();
   });
 });
+
+describe("meeting place (0012)", () => {
+  it("start_place follows meeting visibility and is length-capped", async () => {
+    await db.exec(`update meetings set start_place = 'Andheri West, Mumbai' where id = '${M1}'`);
+    expect((await as(1, `select start_place from meetings where id = '${M1}'`))[0]?.start_place).toBe("Andheri West, Mumbai");
+    expect((await as(4, `select start_place from meetings where id = '${M1}'`))[0]?.start_place).toBe("Andheri West, Mumbai");
+    expect(await as(3, `select start_place from meetings where id = '${M1}'`)).toHaveLength(0);   // another team's rep
+    await expect(db.exec(`update meetings set start_place = '${"x".repeat(201)}' where id = '${M1}'`)).rejects.toThrow();
+  });
+});

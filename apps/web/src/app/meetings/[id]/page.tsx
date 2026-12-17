@@ -6,13 +6,13 @@ import { profileQuery, requireUser, toMe } from "@/lib/session";
 import { formatClock, formatIst, isStatus, scoreTone, statusInfo, storedScore } from "@/lib/view";
 import { Icon } from "@/components/icons";
 import { NotForReps, Shell } from "@/components/Shell";
-import { Alert, Avatar, Badge, Card, ScoreRing } from "@/components/ui";
-import { formatCoords, formPairs, mapsLink, recordingState } from "@/lib/reports";
+import { Alert, Avatar, Badge, Card, LocationLink, ScoreRing } from "@/components/ui";
+import { formPairs, recordingState } from "@/lib/reports";
 import { ClipButton } from "./ClipButton";
 import { NoteForm } from "./NoteForm";
 
 interface MeetingRow {
-  id: string; type: string; status: string; started_at: string; failure_reason: string | null; start_lat: number | null; start_lng: number | null; client_form: Record<string, unknown> | null;
+  id: string; type: string; status: string; started_at: string; failure_reason: string | null; start_lat: number | null; start_lng: number | null; start_place: string | null; client_form: Record<string, unknown> | null;
   client: { name: string } | null; project: { name: string } | null; rep: { display_name: string | null } | null;
 }
 const KIND: Record<string, string> = { strength: "Strength", gap: "Missed opportunity", compliance: "Compliance risk" };
@@ -28,7 +28,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
   const [{ data: prof }, { data: m }, { data: scoreRows }, { data: tr }, { data: rec }, { data: notes }] = await Promise.all([
     profileQuery(db, userId),
     db.from("meetings")
-      .select("id,type,status,started_at,failure_reason,start_lat,start_lng,client_form,client:clients(name),project:projects(name),rep:profiles!rep_id(display_name)")
+      .select("id,type,status,started_at,failure_reason,start_lat,start_lng,start_place,client_form,client:clients(name),project:projects(name),rep:profiles!rep_id(display_name)")
       .eq("id", id).maybeSingle(),
     db.from("scores").select("overall,summary,rep_speaker,model,areas,flags,coaching,quality").eq("meeting_id", id).limit(1),
     db.from("transcripts").select("segments").eq("meeting_id", id).maybeSingle(),
@@ -52,7 +52,6 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
   const noteRows = (notes ?? []) as unknown as { id: string; body: string; created_at: string; author: { display_name: string | null } | null }[];
 
   const rep = meeting.rep?.display_name ?? "Rep";
-  const link = mapsLink(meeting.start_lat, meeting.start_lng);
   const form = formPairs(meeting.client_form ?? {});
 
   return (
@@ -129,7 +128,7 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
           <Card title="Meeting details">
             <dl className="kv">
               <dt>Rep</dt><dd><span className="person"><Avatar name={rep} size={26} />{rep}</span></dd>
-              <dt>Location</dt><dd>{link && meeting.start_lat !== null && meeting.start_lng !== null ? <a href={link} target="_blank" rel="noopener noreferrer">{formatCoords(meeting.start_lat, meeting.start_lng)}</a> : <span className="muted">Not captured</span>}</dd>
+              <dt>Location</dt><dd><LocationLink lat={meeting.start_lat} lng={meeting.start_lng} place={meeting.start_place} /></dd>
               <dt>Recording</dt><dd><Badge tone={recordingState({ status, submitted: status !== "logged", missing }).tone}>{recordingState({ status, submitted: status !== "logged", missing }).label}</Badge></dd>
             </dl>
             {form.length > 0 && <div style={{ marginTop: 14 }}><div className="muted small" style={{ marginBottom: 4 }}>Post-meeting form</div>{form.map((p) => <span className="pill" key={p.label}><b>{p.label}:</b> {p.value}</span>)}</div>}

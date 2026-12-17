@@ -4,6 +4,7 @@ import * as Location from "expo-location";
 import { MEETING_TYPES, validateDraft, type MeetingDraft } from "@sr/shared";
 import { Button, Card, Chip, ErrorText, Field, Muted, Row, Screen, SectionTitle } from "../../ui/kit";
 import { c } from "../../ui/theme";
+import { formatPlace } from "./place";
 import { listClients, listProjects, logMeeting, type ClientRow, type ProjectRow } from "./api";
 
 const TYPE_LABEL: Record<string, string> = { site_visit: "Site visit", sample_flat: "Sample flat", office: "Office" };
@@ -16,6 +17,24 @@ export function NewMeetingScreen({ onLogged, onCancel }: { onLogged: (id: string
   const [q, setQ] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loc, setLoc] = useState<{ state: "loading" | "ok" | "denied" | "error"; lat?: number; lng?: number; place?: string | null }>({ state: "loading" });
+
+  // Location is asked for as soon as the screen opens, so the rep sees whether it worked before pressing "Log meeting".
+  async function locate() {
+    setLoc({ state: "loading" });
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (!perm.granted) { setLoc({ state: "denied" }); return; }
+      const p = (await Location.getLastKnownPositionAsync({ maxAge: 60_000, requiredAccuracy: 200 }))
+        ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const { latitude: lat, longitude: lng } = p.coords;
+      setLoc({ state: "ok", lat, lng, place: null });
+      // The address lookup needs internet; if it fails the coordinates are still saved.
+      const geo = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }).catch(() => []);
+      setLoc({ state: "ok", lat, lng, place: formatPlace(geo[0]) });
+    } catch { setLoc({ state: "error" }); }
+  }
+  useEffect(() => { void locate(); }, []);
 
   useEffect(() => {
     void Promise.all([listClients(), listProjects()]).then(([cl, p]) => { setClients(cl); setProjects(p); }).catch((e: Error) => setErr(e.message));
@@ -27,13 +46,8 @@ export function NewMeetingScreen({ onLogged, onCancel }: { onLogged: (id: string
   async function submit() {
     setBusy(true); setErr(null);
     try {
-      let gps: { lat: number; lng: number } | null = null;
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.granted) {
-        const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-        gps = { lat: p.coords.latitude, lng: p.coords.longitude };
-      }
-      onLogged(await logMeeting(draft, gps));
+      if (loc.state !== "ok" || loc.lat === undefined || loc.lng === undefined) throw new Error("Location is needed to log a meeting.");
+      onLogged(await logMeeting(draft, { lat: loc.lat, lng: loc.lng, place: loc.place ?? null }));
     } catch (e) { setErr(e instanceof Error ? e.message : "Failed"); }
     setBusy(false);
   }
@@ -82,8 +96,27 @@ export function NewMeetingScreen({ onLogged, onCancel }: { onLogged: (id: string
         </Row>
       </Card>
 
+      <SectionTitle>Where is the meeting?</SectionTitle>
+      <Card style={{ backgroundColor: loc.state === "ok" ? c.okSoft : loc.state === "loading" ? c.card : c.dangerSoft }}>
+        {loc.state === "loading" && <Text style={{ color: c.text }}>Getting your location…</Text>}
+        {loc.state === "ok" && (<>
+          <Text style={{ color: c.ok, fontWeight: "700" }}>Location captured</Text>
+          <Text style={{ color: c.text }}>{loc.place ?? `${loc.lat?.toFixed(4)}, ${loc.lng?.toFixed(4)}`}</Text>
+          {loc.place === null && <Muted>Place name unavailable (no internet). Coordinates will be saved.</Muted>}
+        </>)}
+        {loc.state === "denied" && (<>
+          <Text style={{ color: c.danger, fontWeight: "700" }}>Location permission is off</Text>
+          <Muted>Allow location for this app in your phone settings, then try again. It records where the meeting was held.</Muted>
+        </>)}
+        {loc.state === "error" && (<>
+          <Text style={{ color: c.danger, fontWeight: "700" }}>Could not get your location</Text>
+          <Muted>Turn on GPS / Location and step outside or near a window, then try again.</Muted>
+        </>)}
+        {(loc.state === "denied" || loc.state === "error") && <Button title="Try again" small variant="secondary" onPress={() => void locate()} />}
+      </Card>
+
       <ErrorText>{err}</ErrorText>
-      <Button title="Log meeting" onPress={submit} busy={busy} disabled={errors.length > 0} />
+      <Button title="Log meeting" onPress={submit} busy={busy} disabled={errors.length > 0 || loc.state !== "ok"} />
       {errors.length > 0 && <Muted>{errors[0]}</Muted>}
     </Screen>
   );

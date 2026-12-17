@@ -4,7 +4,7 @@ import { toFact, type Fact, type RepInfo } from "./reports";
 const PAGE = 1000;           // Supabase returns at most 1000 rows per request
 const MAX_PAGES = 5;
 
-const MEETING_COLUMNS = "id,rep_id,status,started_at,type,start_lat,start_lng,client_form,client:clients(name),project:projects(name),scores(overall,summary,areas,flags)";
+const MEETING_COLUMNS = "id,rep_id,status,started_at,type,start_lat,start_lng,start_place,client_form,client:clients(name),project:projects(name),scores(overall,summary,areas,flags)";
 
 /** Meetings visible to the signed-in head (RLS) as report facts. Pages through results; `truncated` is true if the cap was hit. */
 export async function fetchFacts(db: Db, opts: { since: Date | null; repId?: string }): Promise<{ facts: Fact[]; truncated: boolean; error: string | null }> {

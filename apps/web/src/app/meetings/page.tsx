@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Shell, NotForReps } from "@/components/Shell";
 import { Icon } from "@/components/icons";
-import { Alert, Avatar, Badge, Card, Empty, Kpi, Segmented } from "@/components/ui";
+import { Alert, Avatar, Badge, Card, Empty, Kpi, LocationLink, Segmented } from "@/components/ui";
 import { profileQuery, requireUser, toMe } from "@/lib/session";
 import { isStatus, formatIst, matchesFilter, parseFilter, scoreTone, statusInfo, FILTERS } from "@/lib/view";
 
 interface Row {
-  id: string; type: string; status: string; started_at: string; failure_reason: string | null;
+  id: string; type: string; status: string; started_at: string; failure_reason: string | null; start_lat: number | null; start_lng: number | null; start_place: string | null;
   client: { name: string } | null; project: { name: string } | null; rep: { display_name: string | null } | null;
   scores: { overall: number | string }[];
 }
@@ -21,7 +21,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
   const [{ data: prof }, { data, error }, { data: missing }] = await Promise.all([
     profileQuery(db, userId),
     db.from("meetings")
-      .select("id,type,status,started_at,failure_reason,client:clients(name),project:projects(name),rep:profiles!rep_id(display_name),scores(overall)")
+      .select("id,type,status,started_at,failure_reason,start_lat,start_lng,start_place,client:clients(name),project:projects(name),rep:profiles!rep_id(display_name),scores(overall)")
       .order("started_at", { ascending: false }).limit(300),
     db.from("missing_audio_meetings").select("id"),
   ]);
@@ -50,7 +50,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
       <Card flush className="p0">
         {rows.length === 0 ? <Empty icon="calendar" title="No meetings here yet">Meetings your reps log will show up here.</Empty> : (
           <div className="tbl-wrap"><table>
-            <thead><tr><th>When</th><th>Rep</th><th>Client</th><th>Project</th><th>Type</th><th>Status</th><th>Score</th></tr></thead>
+            <thead><tr><th>When</th><th>Rep</th><th>Client</th><th>Project</th><th>Location</th><th>Status</th><th>Score</th></tr></thead>
             <tbody>
               {rows.map((r) => {
                 const s = statusInfo(r.status as never, r.isMissing);
@@ -60,8 +60,8 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
                   <tr key={r.id} className="link">
                     <td><Link className="cell" href={`/meetings/${r.id}`}>{formatIst(r.started_at)}</Link></td>
                     <td><span className="person"><Avatar name={rep} size={28} />{rep}</span></td>
-                    <td>{r.client?.name ?? "-"}</td><td>{r.project?.name ?? "-"}</td>
-                    <td><span className="typechip">{TYPE[r.type] ?? r.type}</span></td>
+                    <td>{r.client?.name ?? "-"}</td><td>{r.project?.name ?? "-"}<div className="muted small">{TYPE[r.type] ?? r.type}</div></td>
+                    <td><LocationLink lat={r.start_lat} lng={r.start_lng} place={r.start_place} compact /></td>
                     <td><Badge tone={s.tone}>{s.label}</Badge></td>
                     <td>{overall === null ? <span className="muted">-</span> : <span className={`scorepill ${scoreTone(overall)}`}>{Math.round(overall)}</span>}</td>
                   </tr>

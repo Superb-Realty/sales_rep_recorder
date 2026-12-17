@@ -6,7 +6,7 @@ export type FlagKind = "strength" | "gap" | "compliance";
 export interface FactFlag { kind: FlagKind; area_id: string; timestamp: number; speaker: string; quote: string; note: string }
 export interface Fact {
   id: string; repId: string; startedAt: string; status: MeetingStatus; type: string;
-  client: string | null; project: string | null; lat: number | null; lng: number | null; form: Record<string, unknown>;
+  client: string | null; project: string | null; lat: number | null; lng: number | null; place: string | null; form: Record<string, unknown>;
   submitted: boolean;       // audio has been uploaded (the meeting left "logged")
   missing: boolean;         // still no audio after 24h
   score: null | { overall: number; summary: string; areas: { id: string; label: string; score: number }[]; flags: FactFlag[] };
@@ -20,7 +20,7 @@ const scoreRow = z.object({
 });
 const rowSchema = z.object({
   id: z.string(), rep_id: z.string(), status: z.string(), started_at: z.string(), type: z.string(),
-  start_lat: z.number().nullable().optional(), start_lng: z.number().nullable().optional(),
+  start_lat: z.number().nullable().optional(), start_lng: z.number().nullable().optional(), start_place: z.string().nullable().optional(),
   client_form: z.record(z.string(), z.unknown()).nullable().optional(),
   client: z.object({ name: z.string() }).nullable().optional(), project: z.object({ name: z.string() }).nullable().optional(),
   scores: z.array(z.unknown()).optional(),
@@ -34,7 +34,7 @@ export function toFact(row: unknown, now = new Date()): Fact | null {
   const sc = scoreRow.safeParse(d.scores?.[0]);
   return {
     id: d.id, repId: d.rep_id, startedAt: d.started_at, status, type: d.type,
-    client: d.client?.name ?? null, project: d.project?.name ?? null, lat: d.start_lat ?? null, lng: d.start_lng ?? null,
+    client: d.client?.name ?? null, project: d.project?.name ?? null, lat: d.start_lat ?? null, lng: d.start_lng ?? null, place: d.start_place ?? null,
     form: d.client_form ?? {}, submitted: status !== "logged", missing: isMissingAudio({ status, started_at: new Date(d.started_at) }, now),
     score: sc.success ? { overall: sc.data.overall, summary: sc.data.summary ?? "", areas: sc.data.areas, flags: sc.data.flags } : null,
   };

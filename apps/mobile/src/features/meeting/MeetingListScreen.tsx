@@ -70,6 +70,7 @@ export function MeetingListScreen({ onNew, onForm, onAttach, onSignOut, refreshK
               <Badge label={missing ? "Audio missing" : sc.label} bg={missing ? c.dangerSoft : sc.bg} fg={missing ? c.danger : sc.fg} />
             </Row>
             <Muted>{m.projects?.name} · {m.type.replace("_", " ")} · {fmt(m.started_at)}</Muted>
+            {m.start_place ? <Muted>📍 {m.start_place}</Muted> : null}
             {(status === "logged" || !m.ended_at) && (
               <Row style={{ marginTop: 6 }}>
                 {status === "logged" && <Button title="Attach audio" small onPress={() => onAttach(m.id)} />}

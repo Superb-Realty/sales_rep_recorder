@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Icon } from "@/components/icons";
 import { NotForReps, Shell } from "@/components/Shell";
-import { Alert, Avatar, Badge, BarRow, Card, Empty, Kpi, Segmented } from "@/components/ui";
+import { Alert, Avatar, Badge, BarRow, Card, Empty, Kpi, LocationLink, Segmented } from "@/components/ui";
 import { fetchFacts, fetchReps } from "@/lib/data";
-import { areaAverages, formatCoords, formPairs, mapsLink, parseRange, RANGE_LABEL, RANGES, rangeStart, recordingState, summarize, trend, type Fact } from "@/lib/reports";
+import { areaAverages, formPairs, parseRange, RANGE_LABEL, RANGES, rangeStart, recordingState, summarize, trend, type Fact } from "@/lib/reports";
 import { profileQuery, requireUser, toMe } from "@/lib/session";
 import { formatIst, scoreTone, statusInfo } from "@/lib/view";
 import { RepActions } from "./RepActions";
@@ -76,7 +76,7 @@ export default async function RepReport({ params, searchParams }: { params: Prom
 }
 
 function MeetingCard({ f }: { f: Fact }) {
-  const rec = recordingState(f), st = statusInfo(f.status, f.missing), link = mapsLink(f.lat, f.lng), form = formPairs(f.form);
+  const rec = recordingState(f), st = statusInfo(f.status, f.missing), form = formPairs(f.form);
   return (
     <div className="mcard">
       <div className="row between">
@@ -85,7 +85,7 @@ function MeetingCard({ f }: { f: Fact }) {
       </div>
       <dl className="kv" style={{ marginTop: 14 }}>
         <dt>Recording</dt><dd><Badge tone={rec.tone}>{rec.label}</Badge></dd>
-        <dt>Location</dt><dd>{link && f.lat !== null && f.lng !== null ? <a href={link} target="_blank" rel="noopener noreferrer"><Icon name="pin" size={13} /> {formatCoords(f.lat, f.lng)} · open in Maps</a> : <span className="muted">Not captured</span>}</dd>
+        <dt>Location</dt><dd><LocationLink lat={f.lat} lng={f.lng} place={f.place} /></dd>
         <dt>Form</dt><dd>{form.length ? form.map((p) => <span className="pill" key={p.label}><b>{p.label}:</b> {p.value}</span>) : <span className="muted">Not filled</span>}</dd>
       </dl>
       {f.score ? (
