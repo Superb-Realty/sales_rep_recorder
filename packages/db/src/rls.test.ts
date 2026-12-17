@@ -54,6 +54,7 @@ beforeAll(async () => {
      ('00000000-0000-0000-0000-0000000002a1','${T1}','${U(1)}','00000000-0000-0000-0000-0000000001c1','${PROJ}','site_visit',now()),
      ('00000000-0000-0000-0000-0000000002a2','${T1}','${U(2)}','00000000-0000-0000-0000-0000000001c1','${PROJ}','office',now()),
      ('00000000-0000-0000-0000-0000000002a3','${T2}','${U(3)}','00000000-0000-0000-0000-0000000001c2','${PROJ}','office',now());
+    insert into rep_projects (rep_id, project_id, team_id) values ('${U(1)}','${PROJ}','${T1}'),('${U(2)}','${PROJ}','${T1}'),('${U(3)}','${PROJ}','${T2}');
     insert into job_events (meeting_id, stage, status) values ('00000000-0000-0000-0000-0000000002a1','normalize','ok');`);
 });
 
@@ -209,8 +210,7 @@ describe("meeting place (0012)", () => {
 describe("rep projects (0013)", () => {
   const P2 = "00000000-0000-0000-0000-0000000000c9";
   it("scopes visibility and lets only the sales head of the team manage it", async () => {
-    await db.exec(`insert into projects (id, org_id, name) values ('${P2}','${ORG}','Second');
-      insert into rep_projects (rep_id, project_id, team_id) values ('${U(1)}','${PROJ}','${T1}'),('${U(2)}','${PROJ}','${T1}'),('${U(3)}','${PROJ}','${T2}')`);
+    await db.exec(`insert into projects (id, org_id, name) values ('${P2}','${ORG}','Second')`);
     expect(await as(1, "select project_id from rep_projects")).toHaveLength(1);
     expect((await as(4, "select 1 from rep_projects")).length).toBeGreaterThanOrEqual(2);
     await expect(as(1, `insert into rep_projects values ('${U(1)}','${P2}','${T1}')`)).rejects.toThrow();
@@ -226,5 +226,15 @@ describe("rep projects (0013)", () => {
     const id = r[0]!.id as string;
     expect(await as(4, `select 1 from checklists where project_id = '${id}' and active`)).toHaveLength(1);
     await expect(as(4, "select create_project('tower nine')")).rejects.toThrow();
+  });
+});
+
+describe("meeting needs an assigned project (0014)", () => {
+  const P3 = "00000000-0000-0000-0000-0000000000d3";
+  it("rep can log only for assigned projects", async () => {
+    await db.exec(`insert into projects (id, org_id, name) values ('${P3}','${ORG}','Unassigned')`);
+    const ins = (p: string) => `insert into meetings (team_id, rep_id, client_id, project_id, type, consent_at) values ('${T1}','${U(1)}','00000000-0000-0000-0000-0000000001c1','${p}','office',now())`;
+    await expect(as(1, ins(P3))).rejects.toThrow();
+    await as(1, ins(PROJ));
   });
 });
