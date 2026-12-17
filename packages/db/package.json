@@ -9,6 +9,7 @@
     "typecheck": "tsc -p .",
     "test": "vitest run --passWithNoTests",
     "migrate": "node --env-file=../../.env scripts/migrate.mjs",
+    "stress": "node scripts/stress.mjs",
     "verify:remote": "node --env-file=../../.env scripts/verify-remote.mjs"
   },
   "devDependencies": {
