@@ -50,6 +50,17 @@ export function AttachAudioScreen({ initialFile, meetingId, onDone }: { initialF
         {file && <Muted>{(file.size / 1024 / 1024).toFixed(1)} MB</Muted>}
         <Button title={file ? "Choose a different file" : "Choose audio file"} variant="secondary" onPress={pick} />
       </Card>
+      {meetingId !== null ? (
+        <>
+          <SectionTitle>For this meeting</SectionTitle>
+          {choices.filter((m) => m.id === meetingId).map((m) => (
+            <Card key={m.id}>
+              <Text style={{ fontWeight: "700", color: c.text, fontSize: 16 }}>{m.clients?.name}</Text>
+              <Muted>{m.projects?.name} · {new Date(m.started_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</Muted>
+            </Card>
+          ))}
+        </>
+      ) : (<>
       <SectionTitle>Which meeting?</SectionTitle>
       {choices.length === 0 && <Muted>No meetings are waiting for audio.</Muted>}
       {choices.map((m) => {
@@ -61,6 +72,7 @@ export function AttachAudioScreen({ initialFile, meetingId, onDone }: { initialF
           </Pressable>
         );
       })}
+      </>)}
       <Card>
         <Row style={{ flexWrap: "nowrap" }}>
           <Switch value={mobile} onValueChange={(v) => { setMobile(v); void saveSettings({ allowMobileData: v }); }} />
