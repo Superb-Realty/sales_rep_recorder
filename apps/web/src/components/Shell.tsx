@@ -10,7 +10,7 @@ export function Shell({ name, role, title, subtitle, actions, children }: { name
   return (
     <div className="app">
       <aside className="side">
-        <div className="brand"><span className="logo"><Icon name="mic" size={18} /></span><div><b>Meeting Recorder</b><span>Superb Realty</span></div></div>
+        <div className="brand"><img src="/brand/mark.png" alt="Superb Realty" /><div><b>Meeting Recorder</b><span>Superb Realty</span></div></div>
         <Nav />
         <div className="userbox">
           <Avatar name={display} size={34} />

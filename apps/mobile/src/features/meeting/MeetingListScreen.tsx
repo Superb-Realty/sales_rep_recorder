@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { isMissingAudio, meetingStatus } from "@sr/shared";
-import { Badge, Button, Card, ErrorText, Muted, Row, Screen } from "../../ui/kit";
+import { Badge, BrandMark, Button, Card, ErrorText, Muted, Row, Screen } from "../../ui/kit";
 import { c, statusColors } from "../../ui/theme";
 import { loadQueue, runner, saveQueue } from "../upload/deps";
 import { retryFailed, type UploadItem } from "../upload/queue";
@@ -31,8 +31,8 @@ export function MeetingListScreen({ onNew, onForm, onAttach, onSignOut, refreshK
   const failed = queue.filter((q) => q.state === "failed");
 
   return (
-    <Screen title="Meetings" subtitle="Your logged client meetings" right={<Button title="Sign out" variant="ghost" small onPress={onSignOut} />}>
-      <Button title="＋  Log new meeting" onPress={onNew} />
+    <Screen title="Meetings" subtitle="Your logged client meetings" right={<Button title="Sign out" variant="onDark" small onPress={onSignOut} />}>
+      <Button title="＋  Log new meeting" variant="gold" onPress={onNew} />
       {active.length > 0 && (
         <Card style={{ backgroundColor: c.infoSoft }}>
           <Text style={{ color: c.info, fontWeight: "600" }}>Uploading {active.length} file{active.length > 1 ? "s" : ""}…</Text>
@@ -54,7 +54,7 @@ export function MeetingListScreen({ onNew, onForm, onAttach, onSignOut, refreshK
       {rows === null && !err && <Muted>Loading…</Muted>}
       {rows?.length === 0 && (
         <Card style={{ alignItems: "center", paddingVertical: 32 }}>
-          <Text style={{ fontSize: 36 }}>📋</Text>
+          <BrandMark size={52} />
           <Text style={{ fontWeight: "600", color: c.text }}>No meetings yet</Text>
           <Muted>Tap “Log new meeting” after you meet a client.</Muted>
         </Card>

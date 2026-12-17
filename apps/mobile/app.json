@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Sales Recorder",
+    "name": "Superb Sales Recorder",
     "slug": "sales-recorder",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -9,7 +9,11 @@
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#493076"
+      }
     },
     "plugins": [
       "expo-secure-store",
@@ -35,6 +39,9 @@
         "projectId": "5b3c97b2-5c7e-44c6-b3b5-47a238c5c055"
       }
     },
-    "owner": "rajiitd01"
+    "owner": "rajiitd01",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#493076",
+    "userInterfaceStyle": "light"
   }
 }

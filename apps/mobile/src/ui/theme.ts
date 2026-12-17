@@ -1,7 +1,9 @@
+// Superb Realty brand: deep purple #493076 and gold #D7B56D, sampled from the logo.
 export const c = {
-  bg: "#F4F5F9", card: "#FFFFFF", text: "#111827", muted: "#6B7280", line: "#E5E7EB",
-  primary: "#4338CA", primarySoft: "#E0E7FF", danger: "#DC2626", dangerSoft: "#FEE2E2",
-  ok: "#047857", okSoft: "#D1FAE5", warn: "#B45309", warnSoft: "#FEF3C7", info: "#1D4ED8", infoSoft: "#DBEAFE",
+  brand: "#493076", brandDark: "#382458", gold: "#D7B56D", goldDark: "#8F7226", goldSoft: "#FBF4E3",
+  bg: "#F7F5FA", card: "#FFFFFF", text: "#1D1630", muted: "#6B6480", line: "#E9E4F0",
+  primary: "#493076", primarySoft: "#F1ECF8", danger: "#DC2626", dangerSoft: "#FDECEC",
+  ok: "#047857", okSoft: "#E3F6EE", warn: "#8F7226", warnSoft: "#FBF4E3", info: "#493076", infoSoft: "#F1ECF8",
 };
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
 export const statusColors: Record<string, { bg: string; fg: string; label: string }> = {
