@@ -14,7 +14,7 @@ export function ClientScreen({ client, onBack, onLog, onForm, onAttach }: { clie
       <ErrorText>{err}</ErrorText>
       {rows === null && !err && <Muted>Loading…</Muted>}
       {rows?.length === 0 && <Muted>No meetings logged with this client yet.</Muted>}
-      {rows?.map((m) => <MeetingCard key={m.id} m={m} onForm={onForm} onAttach={onAttach} />)}
+      {rows?.map((m, i) => <MeetingCard key={m.id} label={`Meeting ${rows.length - i}`} m={m} onForm={onForm} onAttach={onAttach} />)}
     </Screen>
   );
 }

@@ -6,7 +6,7 @@ import type { ClientRow, MeetingListRow } from "./api";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-export function MeetingCard({ m, onForm, onAttach, onClient }: { m: MeetingListRow; onForm: (id: string) => void; onAttach: (id: string) => void; onClient?: (c: ClientRow) => void }) {
+export function MeetingCard({ m, onForm, onAttach, onClient, label }: { m: MeetingListRow; onForm: (id: string) => void; onAttach: (id: string) => void; onClient?: (c: ClientRow) => void; label?: string }) {
   const status = meetingStatus.parse(m.status);
   const missing = isMissingAudio({ status, started_at: new Date(m.started_at) });
   const sc = statusColors[status] ?? statusColors.logged!;
@@ -14,6 +14,7 @@ export function MeetingCard({ m, onForm, onAttach, onClient }: { m: MeetingListR
     <Pressable disabled={!onClient || !m.clients} onPress={() => m.clients && onClient?.(m.clients)}>
     <Card>
       <View style={{ gap: 4 }}>
+        {label ? <Text style={{ color: c.goldDark, fontWeight: "700", fontSize: 12, letterSpacing: 1 }}>{label.toUpperCase()}</Text> : null}
         <Row style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
           <Text style={{ fontSize: 17, fontWeight: "700", color: c.text, flex: 1 }} numberOfLines={1}>{m.clients?.name ?? "Client"}</Text>
           <Badge label={missing ? "Audio missing" : sc.label} bg={missing ? c.dangerSoft : sc.bg} fg={missing ? c.danger : sc.fg} />
