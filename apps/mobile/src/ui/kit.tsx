@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import lockupImg from "../../assets/lockup.png";
 import markImg from "../../assets/mark.png";
 import { c, space } from "./theme";
 
@@ -18,7 +19,7 @@ export function Screen({ title, subtitle, onBack, right, children, scroll = true
     <SafeAreaView style={s.safe} edges={["top"]}>
       <View style={s.header}>
         <View style={s.headerTop}>
-          {onBack ? <Pressable onPress={onBack} hitSlop={12}><Text style={s.back}>‹ Back</Text></Pressable> : <BrandMark size={34} />}
+          {onBack ? <Pressable onPress={onBack} hitSlop={12}><Text style={s.back}>‹ Back</Text></Pressable> : <Image source={lockupImg} style={{ width: 150, height: 150 * 304 / 1184 }} resizeMode="contain" />}
           <View style={{ flex: 1 }} />
           {right}
         </View>
@@ -77,7 +78,7 @@ const s = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: c.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, marginTop: -16, overflow: "hidden" },
   goldRule: { height: 3, width: 40, borderRadius: 2, backgroundColor: c.gold, marginTop: 10 },
   back: { color: c.gold, fontSize: 16, fontWeight: "700" },
-  title: { fontSize: 26, fontWeight: "800", color: "#fff", letterSpacing: -0.4 },
+  title: { fontSize: 28, fontWeight: "800", color: "#fff", letterSpacing: -0.4 },
   subtitle: { fontSize: 13, color: "#d9cfeb", marginTop: 2 },
   body: { padding: space.lg, paddingTop: space.xl, gap: space.lg, paddingBottom: 56 },
   card: { backgroundColor: c.card, borderRadius: 16, padding: space.lg, gap: space.sm, borderWidth: 1, borderColor: c.line, shadowColor: "#29184a", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
