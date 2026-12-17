@@ -78,7 +78,7 @@ export function MeetingListScreen({ onNew, onClient, onForm, onAttach, onSignOut
         </>
       ) : (
         <>
-          {rows?.map((m) => <MeetingCard key={m.id} m={m} onForm={onForm} onAttach={onAttach} />)}
+          {rows?.map((m) => <MeetingCard key={m.id} m={m} onForm={onForm} onAttach={onAttach} onClient={onClient} />)}
         </>
       )}
       <View style={{ height: 1 }} />

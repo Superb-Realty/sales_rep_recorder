@@ -7,7 +7,7 @@ const projectRow = z.object({ id: z.string(), name: z.string() });
 const meetingRow = z.object({
   id: z.string(), team_id: z.string(), status: z.string(), type: z.string(), started_at: z.string(),
   ended_at: z.string().nullable(), start_place: z.string().nullable(), client_form: z.record(z.string(), z.unknown()),
-  clients: z.object({ name: z.string() }).nullable(), projects: z.object({ name: z.string() }).nullable(),
+  clients: z.object({ id: z.string(), name: z.string(), phone: z.string() }).nullable(), projects: z.object({ name: z.string() }).nullable(),
 });
 export type ClientRow = z.infer<typeof clientRow>;
 export type ProjectRow = z.infer<typeof projectRow>;
@@ -24,7 +24,7 @@ export async function listClients(): Promise<ClientRow[]> {
 export async function listProjects(): Promise<ProjectRow[]> {
   return z.array(projectRow).parse(must(await supabase.from("projects").select("id,name").order("name")));
 }
-const MEETING_SELECT = "id,team_id,status,type,started_at,ended_at,start_place,client_form,clients(name),projects(name)";
+const MEETING_SELECT = "id,team_id,status,type,started_at,ended_at,start_place,client_form,clients(id,name,phone),projects(name)";
 export async function listMyMeetings(): Promise<MeetingListRow[]> {
   const r = await supabase.from("meetings").select(MEETING_SELECT).order("started_at", { ascending: false }).limit(50);
   return z.array(meetingRow).parse(must(r));
