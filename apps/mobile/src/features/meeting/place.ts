@@ -11,3 +11,9 @@ export function formatPlace(a: GeoAddress | null | undefined): string | null {
   const out = unique.join(", ").slice(0, 200);
   return out || null;
 }
+
+/** The rep's own location name wins; otherwise the auto-detected one; otherwise nothing. Always trimmed and capped. */
+export function chooseLocationName(typed: string | null | undefined, detected: string | null | undefined): string | null {
+  const t = (typed ?? "").replace(/\s+/g, " ").trim();
+  return (t || (detected ?? "").trim() || null)?.slice(0, 200) ?? null;
+}

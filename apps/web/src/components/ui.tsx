@@ -1,5 +1,5 @@
 import { Icon, type IconName } from "./icons";
-import { formatCoords, mapsLink } from "@/lib/reports";
+import { mapsLink } from "@/lib/reports";
 import { scoreTone, type Tone } from "@/lib/view";
 
 export const Badge = ({ tone, children }: { tone: Tone; children: React.ReactNode }) => <span className={`badge ${tone}`}><i />{children}</span>;
@@ -90,10 +90,10 @@ export function Alert({ tone = "bad", icon = "alert", children }: { tone?: Tone;
   return <div className={`alert ${tone}`}><Icon name={icon} size={18} /><div>{children}</div></div>;
 }
 
-/** Where the meeting was held: place name (or coordinates) linking to Google Maps. */
-export function LocationLink({ lat, lng, place, compact }: { lat: number | null; lng: number | null; place: string | null; compact?: boolean }) {
+/** Where the meeting was held: the place name (never raw coordinates) linking to Google Maps at the GPS point the phone captured. */
+export function LocationLink({ lat, lng, place }: { lat: number | null; lng: number | null; place: string | null; compact?: boolean }) {
   const href = mapsLink(lat, lng);
-  if (!href || lat === null || lng === null) return <span className="muted">Not captured</span>;
-  const text = place ?? formatCoords(lat, lng);
-  return <a className="loc" href={href} target="_blank" rel="noopener noreferrer" title={`${text} · open in Maps`}><Icon name="pin" size={14} /><span>{text}</span>{!compact && place && <em>{formatCoords(lat, lng)}</em>}</a>;
+  if (!href) return place ? <span>{place}</span> : <span className="muted">Not captured</span>;
+  const text = place ?? "View on map";
+  return <a className="loc" href={href} target="_blank" rel="noopener noreferrer" title="Open in Maps"><Icon name="pin" size={14} /><span>{text}</span></a>;
 }

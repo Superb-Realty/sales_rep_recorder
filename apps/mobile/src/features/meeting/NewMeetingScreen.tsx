@@ -4,7 +4,7 @@ import * as Location from "expo-location";
 import { MEETING_TYPES, validateDraft, type MeetingDraft } from "@sr/shared";
 import { Button, Card, Chip, ErrorText, Field, Muted, Row, Screen, SectionTitle } from "../../ui/kit";
 import { c } from "../../ui/theme";
-import { formatPlace } from "./place";
+import { chooseLocationName, formatPlace } from "./place";
 import { listClients, listProjects, logMeeting, type ClientRow, type ProjectRow } from "./api";
 
 const TYPE_LABEL: Record<string, string> = { site_visit: "Site visit", sample_flat: "Sample flat", office: "Office" };
@@ -17,6 +17,7 @@ export function NewMeetingScreen({ onLogged, onCancel }: { onLogged: (id: string
   const [q, setQ] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [placeName, setPlaceName] = useState("");
   const [loc, setLoc] = useState<{ state: "loading" | "ok" | "denied" | "error"; lat?: number; lng?: number; place?: string | null }>({ state: "loading" });
 
   // Location is asked for as soon as the screen opens, so the rep sees whether it worked before pressing "Log meeting".
@@ -47,7 +48,7 @@ export function NewMeetingScreen({ onLogged, onCancel }: { onLogged: (id: string
     setBusy(true); setErr(null);
     try {
       if (loc.state !== "ok" || loc.lat === undefined || loc.lng === undefined) throw new Error("Location is needed to log a meeting.");
-      onLogged(await logMeeting(draft, { lat: loc.lat, lng: loc.lng, place: loc.place ?? null }));
+      onLogged(await logMeeting(draft, { lat: loc.lat, lng: loc.lng, place: chooseLocationName(placeName, loc.place) }));
     } catch (e) { setErr(e instanceof Error ? e.message : "Failed"); }
     setBusy(false);
   }
@@ -101,8 +102,9 @@ export function NewMeetingScreen({ onLogged, onCancel }: { onLogged: (id: string
         {loc.state === "loading" && <Text style={{ color: c.text }}>Getting your location…</Text>}
         {loc.state === "ok" && (<>
           <Text style={{ color: c.ok, fontWeight: "700" }}>Location captured</Text>
-          <Text style={{ color: c.text }}>{loc.place ?? `${loc.lat?.toFixed(4)}, ${loc.lng?.toFixed(4)}`}</Text>
-          {loc.place === null && <Muted>Place name unavailable (no internet). Coordinates will be saved.</Muted>}
+          <Text style={{ color: c.text }}>{loc.place ?? "Place name not found"}</Text>
+          <Field label="Location name (optional)" placeholder={loc.place ?? "e.g. Sample flat, Tower B"} value={placeName} onChangeText={setPlaceName} maxLength={120} />
+          <Muted>{placeName.trim() ? "Your name will be shown to your sales head, linked to the map point captured by this phone." : "Leave empty to use the detected place. The map point is always saved."}</Muted>
         </>)}
         {loc.state === "denied" && (<>
           <Text style={{ color: c.danger, fontWeight: "700" }}>Location permission is off</Text>

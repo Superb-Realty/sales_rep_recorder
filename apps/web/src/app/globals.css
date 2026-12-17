@@ -175,5 +175,5 @@ button { background:var(--accent); } button:hover { background:#382458; } button
 
 .typechip { white-space:nowrap; }
 
-.loc { display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-weight:600; max-width:100%; } .loc span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .loc em { font-style:normal; font-weight:500; color:var(--muted); font-size:13px; margin-left:4px; }
-td .loc { max-width:220px; }
+.loc { display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-weight:600; max-width:100%; } .loc { align-items:flex-start; } .loc svg { margin-top:3px; flex:none; } .loc span { white-space:normal; }
+td .loc { max-width:260px; }
